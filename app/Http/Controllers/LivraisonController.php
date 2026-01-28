@@ -564,35 +564,31 @@ class LivraisonController extends Controller
 
             // Mettre à jour le livreur de la livraison
             if ($type == 2) {
-                // Type 2 : Livreurs distributeurs
-                if( $livraison->status == 'en_transit') {
+                // Type 2 : Livreurs distributeurs (ne peut être assigné que si le statut est 'en_transit')
+                if ($livraison->status !== 'en_transit') {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Le colis est deja en transit, vous ne pouvez plus  attribuer un autre distributeur',
+                        'message' => 'Le distributeur ne peut être assigné que lorsque la livraison est en transit',
                     ], 400);
-                }
-                  else {
-                    $livraison->update([
-                    'livreur_distributeur_id' => $validatedData['livreur_id'],
-                    'status' => 'prise_en_charge_livraison'
-                ]);
                 }
                 
+                $livraison->update([
+                    'livreur_distributeur_id' => $validatedData['livreur_id'],
+                ]);
+                
             } elseif ($type == 1) {
-                // Type 1 : Livreurs ramasseurs
-                if( $livraison->status == 'ramasse') {
+                // Type 1 : Livreurs ramasseurs (ne peut être assigné que si le statut n'est pas 'ramasse')
+                if ($livraison->status === 'ramasse') {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Le colis a deja ete ramasse , vous ne pouvez plus  attribuer un autre ramasseur',
+                        'message' => 'Le colis a déjà été ramassé, vous ne pouvez plus attribuer un autre ramasseur',
                     ], 400);
                 }
-                  else {
 
-                    $livraison->update([
-                        'livreur_ramasseur_id' => $validatedData['livreur_id'],
-                        'status' => 'prise_en_charge_ramassage'
-                    ]);
-                }
+                $livraison->update([
+                    'livreur_ramasseur_id' => $validatedData['livreur_id'],
+                    'status' => 'prise_en_charge_ramassage'
+                ]);
                 
             } else {
                 return response()->json([
