@@ -148,11 +148,24 @@ class LivreurCourseController extends Controller
                 $course->livreur_distributeur_id === $livreurId
             );
             
+            // ✅ Cas spécial: Ramasseur qui continue en tant que distributeur
+            // Si le distributeur n'a pas été assigné, mais c'est la même personne qui était ramasseur
+            // et le statut est déjà en_transit (ramassage terminé), elle peut continuer
+            $isRamasseurContinuingAsDistributeur = (
+                $course->livreur_ramasseur_id === $livreurId &&
+                ($course->livreur_distributeur_id === null || $course->livreur_distributeur_id === '') &&
+                in_array($currentStatus, ['en_transit', 'prise_en_charge_livraison', 'livre'])
+            );
+            
             if ($isSamePerson) {
                 // Déterminer le rôle basé sur le statut actuel
                 $pickupStatuses = ['en_attente', 'prise_en_charge_ramassage', 'ramasse'];
                 $userRoleInThisDelivery = in_array($currentStatus, $pickupStatuses) ? 'ramasseur' : 'distributeur';
                 \Log::info('🎯 SAME PERSON - Role determined by status: ' . $currentStatus . ' → ' . $userRoleInThisDelivery);
+            } elseif ($isRamasseurContinuingAsDistributeur) {
+                // Le ramasseur continue comme distributeur
+                $userRoleInThisDelivery = 'distributeur';
+                \Log::info('🎯 RAMASSEUR CONTINUING AS DISTRIBUTEUR - Status: ' . $currentStatus);
             } elseif ($course->livreur_ramasseur_id === $livreurId) {
                 $userRoleInThisDelivery = 'ramasseur';
             } elseif ($course->livreur_distributeur_id === $livreurId) {
@@ -163,6 +176,7 @@ class LivreurCourseController extends Controller
                        ', Ramasseur ID: ' . $course->livreur_ramasseur_id . 
                        ', Distributeur ID: ' . $course->livreur_distributeur_id . 
                        ', Is Same Person: ' . ($isSamePerson ? 'YES' : 'NO') .
+                       ', Is Ramasseur Continuing: ' . ($isRamasseurContinuingAsDistributeur ? 'YES' : 'NO') .
                        ', Current Status: ' . $currentStatus .
                        ', Determined Role: ' . $userRoleInThisDelivery);
 
