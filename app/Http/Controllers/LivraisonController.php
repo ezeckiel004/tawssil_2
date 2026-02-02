@@ -572,6 +572,7 @@ class LivraisonController extends Controller
                     ], 400);
                 }
                 
+                // ✅ Autoriser la même personne pour ramasseur et distributeur
                 $livraison->update([
                     'livreur_distributeur_id' => $validatedData['livreur_id'],
                 ]);
@@ -585,6 +586,7 @@ class LivraisonController extends Controller
                     ], 400);
                 }
 
+                // ✅ Autoriser la même personne pour ramasseur et distributeur
                 $livraison->update([
                     'livreur_ramasseur_id' => $validatedData['livreur_id'],
                     'status' => 'prise_en_charge_ramassage'
