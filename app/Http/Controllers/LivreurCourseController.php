@@ -142,7 +142,18 @@ class LivreurCourseController extends Controller
             // (pas selon $livreur->type, mais selon qui est assigné)
             $userRoleInThisDelivery = '';
             
-            if ($course->livreur_ramasseur_id === $livreurId) {
+            // ✅ Si c'est la MÊME PERSONNE pour les deux rôles, déterminer le rôle par le statut
+            $isSamePerson = (
+                $course->livreur_ramasseur_id === $livreurId && 
+                $course->livreur_distributeur_id === $livreurId
+            );
+            
+            if ($isSamePerson) {
+                // Déterminer le rôle basé sur le statut actuel
+                $pickupStatuses = ['en_attente', 'prise_en_charge_ramassage', 'ramasse'];
+                $userRoleInThisDelivery = in_array($currentStatus, $pickupStatuses) ? 'ramasseur' : 'distributeur';
+                \Log::info('🎯 SAME PERSON - Role determined by status: ' . $currentStatus . ' → ' . $userRoleInThisDelivery);
+            } elseif ($course->livreur_ramasseur_id === $livreurId) {
                 $userRoleInThisDelivery = 'ramasseur';
             } elseif ($course->livreur_distributeur_id === $livreurId) {
                 $userRoleInThisDelivery = 'distributeur';
@@ -151,6 +162,8 @@ class LivreurCourseController extends Controller
             \Log::info('Role determination - Livreur ID: ' . $livreurId . 
                        ', Ramasseur ID: ' . $course->livreur_ramasseur_id . 
                        ', Distributeur ID: ' . $course->livreur_distributeur_id . 
+                       ', Is Same Person: ' . ($isSamePerson ? 'YES' : 'NO') .
+                       ', Current Status: ' . $currentStatus .
                        ', Determined Role: ' . $userRoleInThisDelivery);
 
             // 🔄 Déterminer le prochain statut selon le rôle du livreur DANS CETTE LIVRAISON
