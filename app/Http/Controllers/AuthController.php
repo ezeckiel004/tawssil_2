@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use App\Mail\ResetPasswordMail;
-
+use App\Models\Gestionnaire;
 use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
@@ -33,7 +33,7 @@ public function register(Request $request): JsonResponse
         'email'     => 'required|string|email|max:255|unique:users',
         'password'  => 'required|string|min:8',
         'telephone' => 'required|string|max:20|unique:users',
-        'role'      => 'string|in:client,livreur,admin',
+        'role'      => 'string|in:client,livreur,admin,gestionnaire',
         'latitude'  => 'nullable|numeric|between:-90,90',
         'longitude' => 'nullable|numeric|between:-180,180',
         'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
@@ -83,14 +83,21 @@ public function register(Request $request): JsonResponse
                 'desactiver' => false,
                 // wilaya_id sera null jusqu'à ce qu'elle soit sélectionnée dans driver_profil_signup.dart
             ]);
-        }
+        } elseif ($user->role == 'gestionnaire') {
+                // Note: La wilaya devra être assignée séparément
+                Gestionnaire::create([
+                    'user_id' => $user->id,
+                    'wilaya_id' => $request->wilaya_id ?? '16', // Valeur par défaut
+                    'status' => 'active',
+                ]);
+            }
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
         DB::commit();
 
         // Charger les relations pour la réponse
-        $user->load('client', 'livreur');
+        $user->load('client', 'livreur', 'gestionnaire');
         
         return response()->json([
             'user'       => $user,
@@ -167,7 +174,7 @@ public function register(Request $request): JsonResponse
 
             $token = $user->createToken('auth_token')->plainTextToken;
 
-	   $user->load('client', 'livreur');
+	   $user->load('client', 'livreur', 'gestionnaire');
             return response()->json(
                 /*[
                 'success' => true,
@@ -187,6 +194,43 @@ public function register(Request $request): JsonResponse
                 'success' => false,
                 'message' => 'Erreur lors de la connexion',
                 'error'   => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function me(Request $request): JsonResponse
+    {
+        try {
+            $user = $request->user();
+            
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Non authentifié'
+                ], 401);
+            }
+
+            // Charger les relations selon le rôle
+            if ($user->role === 'gestionnaire') {
+                $user->load('gestionnaire');
+            } elseif ($user->role === 'client') {
+                $user->load('client');
+            } elseif ($user->role === 'livreur') {
+                $user->load('livreur');
+            }
+            
+            return response()->json([
+                'success' => true,
+                'user' => $user
+            ], 200);
+            
+        } catch (\Exception $e) {
+            Log::error('Erreur me(): ' . $e->getMessage());
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la récupération de l\'utilisateur',
+                'error' => $e->getMessage()
             ], 500);
         }
     }
@@ -643,7 +687,7 @@ public function register(Request $request): JsonResponse
     public function updateRole(Request $request): JsonResponse
     {
         $validatedData = $request->validate([
-            'role' => 'required|string|in:admin,user,client', // Remplacez par les rôles valides de votre application
+            'role' => 'required|string|in:admin,user,client,livreur,gestionnaire', // Remplacez par les rôles valides de votre application
         ]);
 
         try {
@@ -703,6 +747,9 @@ public function register(Request $request): JsonResponse
 
             // Supprimer le Livreur s'il existe
             Livreur::where('user_id', $userId)->delete();
+
+            // Supprimer le Gestionnaire s'il existe
+            Gestionnaire::where('user_id', $userId)->delete();
 
             // Supprimer les tokens
             $user->tokens()->delete();

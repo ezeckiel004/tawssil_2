@@ -28,6 +28,8 @@ class DatabaseSeeder extends Seeder
                 ColisSeeder::class,
                 DemandeLivraisonSeeder::class,
                 LivraisonSeeder::class,
+                GestionnairePermissionsSeeder::class,
+                GestionnaireTestSeeder::class,
             ]);
         }
     }
