@@ -13,8 +13,13 @@ class Livreur extends Model
         'user_id',
         'demande_adhesions_id',
         'type', // 'distributeur' or 'ramasseur'
-        'desactiver'
+        'desactiver',
+        'wilaya_id', // ⚠️ Code wilaya du livreur (01 à 58)
+    ];
 
+    protected $casts = [
+        'desactiver' => 'boolean',
+        'wilaya_id' => 'string',
     ];
 
     public $incrementing = false;

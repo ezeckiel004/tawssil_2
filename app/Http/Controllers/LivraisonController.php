@@ -21,7 +21,10 @@ use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Picqer\Barcode\BarcodeGeneratorPNG;
 use Illuminate\Support\Str;
-use Carbon\Carbon; 
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
+use App\Mail\NewLivreurAssignmentMail; 
 
 class LivraisonController extends Controller
 {
@@ -352,6 +355,10 @@ class LivraisonController extends Controller
                
         $datas = [];
         foreach ($livraisons as $livraison) {
+            $demandeLivraison = $livraison->demandeLivraison->load([
+                'colis',     
+            ]);
+            
             $datas[] = [
                 'id' => $livraison->id,
                 'client_id' => $livraison->client_id,
@@ -365,9 +372,25 @@ class LivraisonController extends Controller
                 'status' => $livraison->status,
                 'livreur_distributeur'=> $livraison->livreurDistributeur?->user,
                 'livreur_ramasseur' => $livraison->livreurRamasseur?->user,
-                'demande_livraison' => $livraison->demandeLivraison->load([
-                    'colis',     
-                      ]),
+                'demande_livraison' => [
+                    'id' => $demandeLivraison->id,
+                    'client_id' => $demandeLivraison->client_id,
+                    'destinataire_id' => $demandeLivraison->destinataire_id,
+                    'colis_id' => $demandeLivraison->colis_id,
+                    'addresse_depot' => $demandeLivraison->addresse_depot,
+                    'addresse_delivery' => $demandeLivraison->addresse_delivery,
+                    'info_additionnel' => $demandeLivraison->info_additionnel,
+                    'prix' => $demandeLivraison->prix,
+                    'lat_depot' => $demandeLivraison->lat_depot,
+                    'lng_depot' => $demandeLivraison->lng_depot,
+                    'lat_delivery' => $demandeLivraison->lat_delivery,
+                    'lng_delivery' => $demandeLivraison->lng_delivery,
+                    'wilaya' => $demandeLivraison->wilaya,
+                    'commune' => $demandeLivraison->commune,
+                    'created_at' => $demandeLivraison->created_at,
+                    'updated_at' => $demandeLivraison->updated_at,
+                    'colis' => $demandeLivraison->colis,
+                ],
                 'destinataire'=> $livraison->demandeLivraison->destinataire->load([
                     'user'
                       ]),
@@ -564,33 +587,35 @@ class LivraisonController extends Controller
 
             // Mettre à jour le livreur de la livraison
             if ($type == 2) {
-                // Type 2 : Livreurs distributeurs (ne peut être assigné que si le statut est 'en_transit')
-                if ($livraison->status !== 'en_transit') {
+                // Type 2 : Livreurs distributeurs
+                if( $livraison->status == 'en_transit') {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Le distributeur ne peut être assigné que lorsque la livraison est en transit',
+                        'message' => 'Le colis est deja en transit, vous ne pouvez plus  attribuer un autre distributeur',
                     ], 400);
                 }
-                
-                // ✅ Autoriser la même personne pour ramasseur et distributeur
-                $livraison->update([
+                  else {
+                    $livraison->update([
                     'livreur_distributeur_id' => $validatedData['livreur_id'],
+                    'status' => 'prise_en_charge_livraison'
                 ]);
+                }
                 
             } elseif ($type == 1) {
-                // Type 1 : Livreurs ramasseurs (ne peut être assigné que si le statut n'est pas 'ramasse')
-                if ($livraison->status === 'ramasse') {
+                // Type 1 : Livreurs ramasseurs
+                if( $livraison->status == 'ramasse') {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Le colis a déjà été ramassé, vous ne pouvez plus attribuer un autre ramasseur',
+                        'message' => 'Le colis a deja ete ramasse , vous ne pouvez plus  attribuer un autre ramasseur',
                     ], 400);
                 }
+                  else {
 
-                // ✅ Autoriser la même personne pour ramasseur et distributeur
-                $livraison->update([
-                    'livreur_ramasseur_id' => $validatedData['livreur_id'],
-                    'status' => 'prise_en_charge_ramassage'
-                ]);
+                    $livraison->update([
+                        'livreur_ramasseur_id' => $validatedData['livreur_id'],
+                        'status' => 'prise_en_charge_ramassage'
+                    ]);
+                }
                 
             } else {
                 return response()->json([
@@ -616,6 +641,21 @@ class LivraisonController extends Controller
                 body: "Vous avez été attribué à une livraison. Veuillez vérifier les détails de la livraison."
             );
             */
+            
+            try {
+                $livreur = User::find($validatedData['livreur_id']);
+                
+                if ($livreur && $livreur->email) {
+                    Mail::to($livreur->email)->send(new NewLivreurAssignmentMail($livraison, $livreur, $type));
+                    Log::info('Email d\'assignation envoyé au livreur: ' . $livreur->email . ' (Type: ' . ($type === 1 ? 'Ramasseur' : 'Distributeur') . ')');
+                } else {
+                    Log::warning('Livreur non trouvé ou email non défini - ID: ' . $validatedData['livreur_id']);
+                }
+            } catch (\Exception $e) {
+                // L'envoi d'email a échoué, mais on continue l'action
+                Log::error('Erreur lors de l\'envoi du mail au livreur: ' . $e->getMessage());
+            }
+            
             DB::commit();
 
             /*
