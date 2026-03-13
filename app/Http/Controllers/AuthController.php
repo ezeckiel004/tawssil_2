@@ -74,12 +74,14 @@ public function register(Request $request): JsonResponse
                 'status'  => 'active',
             ]);
         } elseif ($user->role == 'livreur') {
-            // 🆕 AJOUT : Création automatique du livreur
+            // 🆕 Création automatique du livreur
+            // La wilaya sera ajoutée plus tard dans DemandeAdhesionController
             Livreur::create([
                 'user_id' => $user->id,
-                'demande_adhesions_id' => null, // Peut être null comme spécifié
-                'type' => 'distributeur', // Valeur par défaut, peut être changée plus tard
+                'demande_adhesions_id' => null,
+                'type' => 'distributeur',
                 'desactiver' => false,
+                // wilaya_id sera null jusqu'à ce qu'elle soit sélectionnée dans driver_profil_signup.dart
             ]);
         }
 

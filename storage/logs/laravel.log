@@ -297,3 +297,116 @@
 [2026-01-26 08:05:33] local.INFO: ✅ Tokens supprimés  
 [2026-01-26 08:05:33] local.INFO: ✅ Utilisateur supprimé définitivement  
 [2026-01-26 08:19:02] local.INFO: Password reset email sent to: adjeoda464@gmail.com  
+[2026-03-13 14:50:14] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 14:50:14] local.INFO: Demande ID: 7a38bd80-b60e-49ec-b137-7d4268b93e1d  
+[2026-03-13 14:50:14] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 14:50:14] local.INFO: Colis Data Being Returned: {"colis_id":"0bf04e14-9f6d-4623-a64a-519433135a40","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":500.0} 
+[2026-03-13 14:50:14] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 14:50:14] local.INFO: Demande ID: 13db101e-2dfd-4f48-936a-9929241c390d  
+[2026-03-13 14:50:14] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 14:50:14] local.INFO: Colis Data Being Returned: {"colis_id":"f197721b-2841-4e0d-9534-b8768964ec51","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":600.0} 
+[2026-03-13 14:50:14] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 14:50:14] local.INFO: Demande ID: 807ad751-d73a-4dc2-8208-4100c4593c13  
+[2026-03-13 14:50:14] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 14:50:14] local.INFO: Colis Data Being Returned: {"colis_id":"9753ce15-a0a3-401b-9351-ebc58958dd79","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":400.0} 
+[2026-03-13 14:50:14] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 14:50:14] local.INFO: Demande ID: 7d548c8e-7b9a-4353-8242-ddda0de1d07b  
+[2026-03-13 14:50:14] local.INFO: Demande Data: {"wilaya":"42","commune":"Cherchell"} 
+[2026-03-13 14:50:14] local.INFO: Colis Data Being Returned: {"colis_id":"6c0951f8-0fa0-4ec3-b855-40a783d13654","wilaya":"42","commune":"Cherchell","prix_livraison":800.0} 
+[2026-03-13 14:50:14] local.INFO: ===== FINAL RESPONSE =====  
+[2026-03-13 14:50:14] local.INFO: Total Colis: 4  
+[2026-03-13 14:50:14] local.INFO: First Colis Sample: {"id":"0bf04e14-9f6d-4623-a64a-519433135a40","colis_type":"micro","colis_label":"COLIS-696A8307A6D21","colis_photo":"photos/IHADxanrSCkiJE7koh9tijTwZqbyhKt0tZnti6Ya.jpg","colis_photo_url":null,"colis_description":null,"colis_prix":null,"poids":5.0,"hauteur":0.0,"largeur":0.0,"created_at":"2026-01-16T19:27:19.000000Z","updated_at":"2026-01-16T19:27:19.000000Z","expediteur_nom":"saber mansour","expediteur_telephone":"213 0559899632","expediteur_adresse":"Lot. Essalem, Vieux Ain Naadja, Djasr Kasentina ⴵⵙⴻⵔ ⴽⵙⴻⵏⵟⵉⵏⴰ جسر قسنطينة, Bir Mourad Raïs, Alger, 16065, Algérie ⵍⵣⵣⴰⵢⴻⵔ الجزائر","destinataire_nom":"yanel yanel","destinataire_telephone":"213 555555555","destinataire_adresse":"Bubrun, Azazga عزازقة, Daïra Azazga, Tizi Ouzou, 15300, Algérie ⵍⵣⵣⴰⵢⴻⵔ الجزائر","wilaya":"Non renseigné","commune":"Non renseigné","wilaya_depot":"Non renseigné","commune_depot":"Non renseigné","lat_depot":36.703333,"lng_depot":3.0635704,"lat_delivery":36.744738,"lng_delivery":4.3716399,"status":"prise_en_charge_ramassage","livraison_id":"4c00a037-539c-4ae0-b210-6942544cc418","livreur_ramasseur_id":"4f66c5a8-f11f-46b7-ba91-649e11ff7812","livreur_distributeur_id":"c9f24888-da96-4da0-b0e2-416b7cfec3a1","prix_colis":0.0,"prix_livraison":500.0,"date_ramassage":null,"date_livraison":null} 
+[2026-03-13 14:50:14] local.INFO: First colis has prix_livraison: 500  
+[2026-03-13 14:50:16] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 14:50:16] local.INFO: Demande ID: 7a38bd80-b60e-49ec-b137-7d4268b93e1d  
+[2026-03-13 14:50:16] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 14:50:16] local.INFO: Colis Data Being Returned: {"colis_id":"0bf04e14-9f6d-4623-a64a-519433135a40","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":500.0} 
+[2026-03-13 14:50:16] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 14:50:16] local.INFO: Demande ID: 13db101e-2dfd-4f48-936a-9929241c390d  
+[2026-03-13 14:50:16] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 14:50:16] local.INFO: Colis Data Being Returned: {"colis_id":"f197721b-2841-4e0d-9534-b8768964ec51","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":600.0} 
+[2026-03-13 14:50:16] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 14:50:16] local.INFO: Demande ID: 807ad751-d73a-4dc2-8208-4100c4593c13  
+[2026-03-13 14:50:16] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 14:50:16] local.INFO: Colis Data Being Returned: {"colis_id":"9753ce15-a0a3-401b-9351-ebc58958dd79","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":400.0} 
+[2026-03-13 14:50:16] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 14:50:16] local.INFO: Demande ID: 7d548c8e-7b9a-4353-8242-ddda0de1d07b  
+[2026-03-13 14:50:16] local.INFO: Demande Data: {"wilaya":"42","commune":"Cherchell"} 
+[2026-03-13 14:50:16] local.INFO: Colis Data Being Returned: {"colis_id":"6c0951f8-0fa0-4ec3-b855-40a783d13654","wilaya":"42","commune":"Cherchell","prix_livraison":800.0} 
+[2026-03-13 14:50:16] local.INFO: ===== FINAL RESPONSE =====  
+[2026-03-13 14:50:16] local.INFO: Total Colis: 4  
+[2026-03-13 14:50:16] local.INFO: First Colis Sample: {"id":"0bf04e14-9f6d-4623-a64a-519433135a40","colis_type":"micro","colis_label":"COLIS-696A8307A6D21","colis_photo":"photos/IHADxanrSCkiJE7koh9tijTwZqbyhKt0tZnti6Ya.jpg","colis_photo_url":null,"colis_description":null,"colis_prix":null,"poids":5.0,"hauteur":0.0,"largeur":0.0,"created_at":"2026-01-16T19:27:19.000000Z","updated_at":"2026-01-16T19:27:19.000000Z","expediteur_nom":"saber mansour","expediteur_telephone":"213 0559899632","expediteur_adresse":"Lot. Essalem, Vieux Ain Naadja, Djasr Kasentina ⴵⵙⴻⵔ ⴽⵙⴻⵏⵟⵉⵏⴰ جسر قسنطينة, Bir Mourad Raïs, Alger, 16065, Algérie ⵍⵣⵣⴰⵢⴻⵔ الجزائر","destinataire_nom":"yanel yanel","destinataire_telephone":"213 555555555","destinataire_adresse":"Bubrun, Azazga عزازقة, Daïra Azazga, Tizi Ouzou, 15300, Algérie ⵍⵣⵣⴰⵢⴻⵔ الجزائر","wilaya":"Non renseigné","commune":"Non renseigné","wilaya_depot":"Non renseigné","commune_depot":"Non renseigné","lat_depot":36.703333,"lng_depot":3.0635704,"lat_delivery":36.744738,"lng_delivery":4.3716399,"status":"prise_en_charge_ramassage","livraison_id":"4c00a037-539c-4ae0-b210-6942544cc418","livreur_ramasseur_id":"4f66c5a8-f11f-46b7-ba91-649e11ff7812","livreur_distributeur_id":"c9f24888-da96-4da0-b0e2-416b7cfec3a1","prix_colis":0.0,"prix_livraison":500.0,"date_ramassage":null,"date_livraison":null} 
+[2026-03-13 14:50:16] local.INFO: First colis has prix_livraison: 500  
+[2026-03-13 14:50:48] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 14:50:48] local.INFO: Demande ID: 7a38bd80-b60e-49ec-b137-7d4268b93e1d  
+[2026-03-13 14:50:48] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 14:50:48] local.INFO: Colis Data Being Returned: {"colis_id":"0bf04e14-9f6d-4623-a64a-519433135a40","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":500.0} 
+[2026-03-13 14:50:48] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 14:50:48] local.INFO: Demande ID: 13db101e-2dfd-4f48-936a-9929241c390d  
+[2026-03-13 14:50:48] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 14:50:48] local.INFO: Colis Data Being Returned: {"colis_id":"f197721b-2841-4e0d-9534-b8768964ec51","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":600.0} 
+[2026-03-13 14:50:48] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 14:50:48] local.INFO: Demande ID: 807ad751-d73a-4dc2-8208-4100c4593c13  
+[2026-03-13 14:50:48] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 14:50:48] local.INFO: Colis Data Being Returned: {"colis_id":"9753ce15-a0a3-401b-9351-ebc58958dd79","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":400.0} 
+[2026-03-13 14:50:48] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 14:50:48] local.INFO: Demande ID: 7d548c8e-7b9a-4353-8242-ddda0de1d07b  
+[2026-03-13 14:50:48] local.INFO: Demande Data: {"wilaya":"42","commune":"Cherchell"} 
+[2026-03-13 14:50:48] local.INFO: Colis Data Being Returned: {"colis_id":"6c0951f8-0fa0-4ec3-b855-40a783d13654","wilaya":"42","commune":"Cherchell","prix_livraison":800.0} 
+[2026-03-13 14:50:48] local.INFO: ===== FINAL RESPONSE =====  
+[2026-03-13 14:50:48] local.INFO: Total Colis: 4  
+[2026-03-13 14:50:48] local.INFO: First Colis Sample: {"id":"0bf04e14-9f6d-4623-a64a-519433135a40","colis_type":"micro","colis_label":"COLIS-696A8307A6D21","colis_photo":"photos/IHADxanrSCkiJE7koh9tijTwZqbyhKt0tZnti6Ya.jpg","colis_photo_url":null,"colis_description":null,"colis_prix":null,"poids":5.0,"hauteur":0.0,"largeur":0.0,"created_at":"2026-01-16T19:27:19.000000Z","updated_at":"2026-01-16T19:27:19.000000Z","expediteur_nom":"saber mansour","expediteur_telephone":"213 0559899632","expediteur_adresse":"Lot. Essalem, Vieux Ain Naadja, Djasr Kasentina ⴵⵙⴻⵔ ⴽⵙⴻⵏⵟⵉⵏⴰ جسر قسنطينة, Bir Mourad Raïs, Alger, 16065, Algérie ⵍⵣⵣⴰⵢⴻⵔ الجزائر","destinataire_nom":"yanel yanel","destinataire_telephone":"213 555555555","destinataire_adresse":"Bubrun, Azazga عزازقة, Daïra Azazga, Tizi Ouzou, 15300, Algérie ⵍⵣⵣⴰⵢⴻⵔ الجزائر","wilaya":"Non renseigné","commune":"Non renseigné","wilaya_depot":"Non renseigné","commune_depot":"Non renseigné","lat_depot":36.703333,"lng_depot":3.0635704,"lat_delivery":36.744738,"lng_delivery":4.3716399,"status":"prise_en_charge_ramassage","livraison_id":"4c00a037-539c-4ae0-b210-6942544cc418","livreur_ramasseur_id":"4f66c5a8-f11f-46b7-ba91-649e11ff7812","livreur_distributeur_id":"c9f24888-da96-4da0-b0e2-416b7cfec3a1","prix_colis":0.0,"prix_livraison":500.0,"date_ramassage":null,"date_livraison":null} 
+[2026-03-13 14:50:48] local.INFO: First colis has prix_livraison: 500  
+[2026-03-13 14:52:35] local.WARNING: No file found for field {"field_name":"photo"} 
+[2026-03-13 14:54:59] local.INFO: ===== FINAL RESPONSE =====  
+[2026-03-13 14:54:59] local.INFO: Total Colis: 0  
+[2026-03-13 14:55:00] local.INFO: ===== FINAL RESPONSE =====  
+[2026-03-13 14:55:00] local.INFO: Total Colis: 0  
+[2026-03-13 15:22:47] local.WARNING: No file found for field {"field_name":"photo"} 
+[2026-03-13 16:01:24] local.WARNING: No file found for field {"field_name":"photo"} 
+[2026-03-13 16:11:25] local.WARNING: No file found for field {"field_name":"photo"} 
+[2026-03-13 16:31:13] local.WARNING: No file found for field {"field_name":"photo"} 
+[2026-03-13 16:32:13] local.INFO: ===== FINAL RESPONSE =====  
+[2026-03-13 16:32:13] local.INFO: Total Colis: 0  
+[2026-03-13 16:32:14] local.INFO: ===== FINAL RESPONSE =====  
+[2026-03-13 16:32:14] local.INFO: Total Colis: 0  
+[2026-03-13 16:32:54] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 16:32:54] local.INFO: Demande ID: 7a38bd80-b60e-49ec-b137-7d4268b93e1d  
+[2026-03-13 16:32:54] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 16:32:54] local.INFO: Colis Data Being Returned: {"colis_id":"0bf04e14-9f6d-4623-a64a-519433135a40","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":500.0} 
+[2026-03-13 16:32:54] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 16:32:54] local.INFO: Demande ID: 13db101e-2dfd-4f48-936a-9929241c390d  
+[2026-03-13 16:32:54] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 16:32:54] local.INFO: Colis Data Being Returned: {"colis_id":"f197721b-2841-4e0d-9534-b8768964ec51","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":600.0} 
+[2026-03-13 16:32:54] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 16:32:54] local.INFO: Demande ID: 807ad751-d73a-4dc2-8208-4100c4593c13  
+[2026-03-13 16:32:54] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 16:32:54] local.INFO: Colis Data Being Returned: {"colis_id":"9753ce15-a0a3-401b-9351-ebc58958dd79","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":400.0} 
+[2026-03-13 16:32:54] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 16:32:54] local.INFO: Demande ID: 7d548c8e-7b9a-4353-8242-ddda0de1d07b  
+[2026-03-13 16:32:54] local.INFO: Demande Data: {"wilaya":"42","commune":"Cherchell"} 
+[2026-03-13 16:32:54] local.INFO: Colis Data Being Returned: {"colis_id":"6c0951f8-0fa0-4ec3-b855-40a783d13654","wilaya":"42","commune":"Cherchell","prix_livraison":800.0} 
+[2026-03-13 16:32:54] local.INFO: ===== FINAL RESPONSE =====  
+[2026-03-13 16:32:54] local.INFO: Total Colis: 4  
+[2026-03-13 16:32:54] local.INFO: First Colis Sample: {"id":"0bf04e14-9f6d-4623-a64a-519433135a40","colis_type":"micro","colis_label":"COLIS-696A8307A6D21","colis_photo":"photos/IHADxanrSCkiJE7koh9tijTwZqbyhKt0tZnti6Ya.jpg","colis_photo_url":null,"colis_description":null,"colis_prix":null,"poids":5.0,"hauteur":0.0,"largeur":0.0,"created_at":"2026-01-16T19:27:19.000000Z","updated_at":"2026-01-16T19:27:19.000000Z","expediteur_nom":"saber mansour","expediteur_telephone":"213 0559899632","expediteur_adresse":"Lot. Essalem, Vieux Ain Naadja, Djasr Kasentina ⴵⵙⴻⵔ ⴽⵙⴻⵏⵟⵉⵏⴰ جسر قسنطينة, Bir Mourad Raïs, Alger, 16065, Algérie ⵍⵣⵣⴰⵢⴻⵔ الجزائر","destinataire_nom":"yanel yanel","destinataire_telephone":"213 555555555","destinataire_adresse":"Bubrun, Azazga عزازقة, Daïra Azazga, Tizi Ouzou, 15300, Algérie ⵍⵣⵣⴰⵢⴻⵔ الجزائر","wilaya":"Non renseigné","commune":"Non renseigné","wilaya_depot":"Non renseigné","commune_depot":"Non renseigné","lat_depot":36.703333,"lng_depot":3.0635704,"lat_delivery":36.744738,"lng_delivery":4.3716399,"status":"prise_en_charge_ramassage","livraison_id":"4c00a037-539c-4ae0-b210-6942544cc418","livreur_ramasseur_id":"4f66c5a8-f11f-46b7-ba91-649e11ff7812","livreur_distributeur_id":"c9f24888-da96-4da0-b0e2-416b7cfec3a1","prix_colis":0.0,"prix_livraison":500.0,"date_ramassage":null,"date_livraison":null} 
+[2026-03-13 16:32:54] local.INFO: First colis has prix_livraison: 500  
+[2026-03-13 16:33:01] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 16:33:01] local.INFO: Demande ID: 7a38bd80-b60e-49ec-b137-7d4268b93e1d  
+[2026-03-13 16:33:01] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 16:33:01] local.INFO: Colis Data Being Returned: {"colis_id":"0bf04e14-9f6d-4623-a64a-519433135a40","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":500.0} 
+[2026-03-13 16:33:01] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 16:33:01] local.INFO: Demande ID: 13db101e-2dfd-4f48-936a-9929241c390d  
+[2026-03-13 16:33:01] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 16:33:01] local.INFO: Colis Data Being Returned: {"colis_id":"f197721b-2841-4e0d-9534-b8768964ec51","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":600.0} 
+[2026-03-13 16:33:01] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 16:33:01] local.INFO: Demande ID: 807ad751-d73a-4dc2-8208-4100c4593c13  
+[2026-03-13 16:33:01] local.INFO: Demande Data: {"wilaya":null,"commune":null} 
+[2026-03-13 16:33:01] local.INFO: Colis Data Being Returned: {"colis_id":"9753ce15-a0a3-401b-9351-ebc58958dd79","wilaya":"Non renseigné","commune":"Non renseigné","prix_livraison":400.0} 
+[2026-03-13 16:33:01] local.INFO: ===== COLIS DEBUG =====  
+[2026-03-13 16:33:01] local.INFO: Demande ID: 7d548c8e-7b9a-4353-8242-ddda0de1d07b  
+[2026-03-13 16:33:01] local.INFO: Demande Data: {"wilaya":"42","commune":"Cherchell"} 
+[2026-03-13 16:33:01] local.INFO: Colis Data Being Returned: {"colis_id":"6c0951f8-0fa0-4ec3-b855-40a783d13654","wilaya":"42","commune":"Cherchell","prix_livraison":800.0} 
+[2026-03-13 16:33:01] local.INFO: ===== FINAL RESPONSE =====  
+[2026-03-13 16:33:01] local.INFO: Total Colis: 4  
+[2026-03-13 16:33:01] local.INFO: First Colis Sample: {"id":"0bf04e14-9f6d-4623-a64a-519433135a40","colis_type":"micro","colis_label":"COLIS-696A8307A6D21","colis_photo":"photos/IHADxanrSCkiJE7koh9tijTwZqbyhKt0tZnti6Ya.jpg","colis_photo_url":null,"colis_description":null,"colis_prix":null,"poids":5.0,"hauteur":0.0,"largeur":0.0,"created_at":"2026-01-16T19:27:19.000000Z","updated_at":"2026-01-16T19:27:19.000000Z","expediteur_nom":"saber mansour","expediteur_telephone":"213 0559899632","expediteur_adresse":"Lot. Essalem, Vieux Ain Naadja, Djasr Kasentina ⴵⵙⴻⵔ ⴽⵙⴻⵏⵟⵉⵏⴰ جسر قسنطينة, Bir Mourad Raïs, Alger, 16065, Algérie ⵍⵣⵣⴰⵢⴻⵔ الجزائر","destinataire_nom":"yanel yanel","destinataire_telephone":"213 555555555","destinataire_adresse":"Bubrun, Azazga عزازقة, Daïra Azazga, Tizi Ouzou, 15300, Algérie ⵍⵣⵣⴰⵢⴻⵔ الجزائر","wilaya":"Non renseigné","commune":"Non renseigné","wilaya_depot":"Non renseigné","commune_depot":"Non renseigné","lat_depot":36.703333,"lng_depot":3.0635704,"lat_delivery":36.744738,"lng_delivery":4.3716399,"status":"prise_en_charge_ramassage","livraison_id":"4c00a037-539c-4ae0-b210-6942544cc418","livreur_ramasseur_id":"4f66c5a8-f11f-46b7-ba91-649e11ff7812","livreur_distributeur_id":"c9f24888-da96-4da0-b0e2-416b7cfec3a1","prix_colis":0.0,"prix_livraison":500.0,"date_ramassage":null,"date_livraison":null} 
+[2026-03-13 16:33:01] local.INFO: First colis has prix_livraison: 500  

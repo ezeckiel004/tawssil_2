@@ -64,6 +64,7 @@ class DemandeAdhesionController extends Controller
             'id_card_expiry_date' => 'nullable|date',
             'date' => 'nullable|date',
             'info' => 'nullable|string',
+            'wilaya' => 'nullable|string|max:2', // ✅ Code wilaya (01 à 58)
         ]);
 
         if ($validated->fails()) {
@@ -113,11 +114,12 @@ class DemandeAdhesionController extends Controller
                 'status' => 'approved', // ✅ Status approuvé
             ]);
 
-            // ✅ Mettre à jour le livreur existant avec l'ID de la demande
+            // ✅ Mettre à jour le livreur existant avec l'ID de la demande et la wilaya
             $livreur = Livreur::where('user_id', auth()->id())->first();
             if ($livreur) {
                 $livreur->update([
                     'demande_adhesions_id' => $demande->id,
+                    'wilaya_id' => $validatedData['wilaya'] ?? $livreur->wilaya_id, // ✅ Ajouter la wilaya
                 ]);
             }
 
