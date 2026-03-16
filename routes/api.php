@@ -235,12 +235,12 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/export', [ComptabiliteController::class, 'export'])->withoutMiddleware(['role:admin']);
         });
 
-        Route::get('admin/colis', [App\Http\Controllers\Admin\ColisController::class, 'index']);
-        Route::get('admin/colis/disponibles', [App\Http\Controllers\Admin\ColisController::class, 'disponibles']);
-        Route::get('admin/colis/{id}', [App\Http\Controllers\Admin\ColisController::class, 'show']);
-        Route::post('admin/colis', [App\Http\Controllers\Admin\ColisController::class, 'store']);
-        Route::put('admin/colis/{id}', [App\Http\Controllers\Admin\ColisController::class, 'update']);
-        Route::delete('admin/colis/{id}', [App\Http\Controllers\Admin\ColisController::class, 'destroy']);
+        Route::get('colis', [App\Http\Controllers\Admin\ColisController::class, 'index']);
+        Route::get('colis/disponibles', [App\Http\Controllers\Admin\ColisController::class, 'disponibles']);
+        Route::get('colis/{id}', [App\Http\Controllers\Admin\ColisController::class, 'show']);
+        Route::post('colis', [App\Http\Controllers\Admin\ColisController::class, 'store']);
+        Route::put('colis/{id}', [App\Http\Controllers\Admin\ColisController::class, 'update']);
+        Route::delete('colis/{id}', [App\Http\Controllers\Admin\ColisController::class, 'destroy']);
     });
 
     // ==================== ROUTES LIVREUR (MOBILE) ====================
