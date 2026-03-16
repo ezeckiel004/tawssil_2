@@ -234,6 +234,13 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/calculer-gains', [ComptabiliteController::class, 'calculerGains'])->withoutMiddleware(['role:admin']);
             Route::get('/export', [ComptabiliteController::class, 'export'])->withoutMiddleware(['role:admin']);
         });
+
+        Route::get('admin/colis', [App\Http\Controllers\Admin\ColisController::class, 'index']);
+        Route::get('admin/colis/disponibles', [App\Http\Controllers\Admin\ColisController::class, 'disponibles']);
+        Route::get('admin/colis/{id}', [App\Http\Controllers\Admin\ColisController::class, 'show']);
+        Route::post('admin/colis', [App\Http\Controllers\Admin\ColisController::class, 'store']);
+        Route::put('admin/colis/{id}', [App\Http\Controllers\Admin\ColisController::class, 'update']);
+        Route::delete('admin/colis/{id}', [App\Http\Controllers\Admin\ColisController::class, 'destroy']);
     });
 
     // ==================== ROUTES LIVREUR (MOBILE) ====================
@@ -285,6 +292,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('add-livreurs', [App\Http\Controllers\Manager\CodePromoController::class, 'addLivreurs']);
             Route::delete('remove-livreurs', [App\Http\Controllers\Manager\CodePromoController::class, 'removeLivreurs']);
         });
+
+        Route::get('manager/comptabilite', [App\Http\Controllers\Manager\ComptabiliteController::class, 'index']);
+        Route::get('manager/comptabilite/export', [App\Http\Controllers\Manager\ComptabiliteController::class, 'export']);
+        Route::get('manager/comptabilite/statistiques-mensuelles', [App\Http\Controllers\Manager\ComptabiliteController::class, 'statistiquesMensuelles']);
     });
 });
 
