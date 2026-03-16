@@ -293,9 +293,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('remove-livreurs', [App\Http\Controllers\Manager\CodePromoController::class, 'removeLivreurs']);
         });
 
-        Route::get('manager/comptabilite', [App\Http\Controllers\Manager\ComptabiliteController::class, 'index']);
-        Route::get('manager/comptabilite/export', [App\Http\Controllers\Manager\ComptabiliteController::class, 'export']);
-        Route::get('manager/comptabilite/statistiques-mensuelles', [App\Http\Controllers\Manager\ComptabiliteController::class, 'statistiquesMensuelles']);
+        Route::get('comptabilite', [App\Http\Controllers\Manager\ComptabiliteController::class, 'index']);
+        Route::get('comptabilite/export', [App\Http\Controllers\Manager\ComptabiliteController::class, 'export']);
+        Route::get('comptabilite/statistiques-mensuelles', [App\Http\Controllers\Manager\ComptabiliteController::class, 'statistiquesMensuelles']);
     });
 });
 
