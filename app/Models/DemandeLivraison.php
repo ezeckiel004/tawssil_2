@@ -67,6 +67,6 @@ class DemandeLivraison extends Model
 
     public function livraison()
     {
-        return $this->hasOne(Livraison::class);
+        return $this->hasOne(Livraison::class, 'demande_livraisons_id');
     }
 }
