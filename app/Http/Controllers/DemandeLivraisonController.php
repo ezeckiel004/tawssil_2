@@ -42,15 +42,15 @@ class DemandeLivraisonController extends Controller
     public function store(Request $request): JsonResponse
     {
         // LOG AVANT VALIDATION - Voir exactement ce qui arrive
-        \Log::info('=== DEBUT DEMANDE LIVRAISON ===');
-        \Log::info('Request method: ' . $request->method());
-        \Log::info('Content-Type: ' . $request->header('Content-Type'));
-        \Log::info('All input keys: ' . json_encode(array_keys($request->all())));
-        \Log::info('Has file colis_photo: ' . ($request->hasFile('colis_photo') ? 'YES' : 'NO'));
+        Log::info('=== DEBUT DEMANDE LIVRAISON ===');
+        Log::info('Request method: ' . $request->method());
+        Log::info('Content-Type: ' . $request->header('Content-Type'));
+        Log::info('All input keys: ' . json_encode(array_keys($request->all())));
+        Log::info('Has file colis_photo: ' . ($request->hasFile('colis_photo') ? 'YES' : 'NO'));
         
         if ($request->hasFile('colis_photo')) {
             $file = $request->file('colis_photo');
-            \Log::info('Photo file details BEFORE validation:', [
+            Log::info('Photo file details BEFORE validation:', [
                 'original_name' => $file->getClientOriginalName(),
                 'size' => $file->getSize(),
                 'mime_type' => $file->getMimeType(),
@@ -61,8 +61,8 @@ class DemandeLivraisonController extends Controller
                 'post_max_size' => ini_get('post_max_size'),
             ]);
         } else {
-            \Log::warning('NO FILE FOUND - Checking all files in request');
-            \Log::info('All files: ' . json_encode($request->allFiles()));
+            Log::warning('NO FILE FOUND - Checking all files in request');
+            Log::info('All files: ' . json_encode($request->allFiles()));
         }
     
         // Valider les données de la requête
@@ -91,13 +91,13 @@ class DemandeLivraisonController extends Controller
         ]);
    
         if ($validated->fails()) {
-            \Log::error('=== VALIDATION FAILED ===');
-            \Log::error('Validation errors:', $validated->errors()->toArray());
-            \Log::error('Request data (without photo):', $request->except(['colis_photo']));
+            Log::error('=== VALIDATION FAILED ===');
+            Log::error('Validation errors:', $validated->errors()->toArray());
+            Log::error('Request data (without photo):', $request->except(['colis_photo']));
             
             if ($request->hasFile('colis_photo')) {
                 $file = $request->file('colis_photo');
-                \Log::error('Photo file that FAILED validation:', [
+                Log::error('Photo file that FAILED validation:', [
                     'size_bytes' => $file->getSize(),
                     'size_kb' => round($file->getSize() / 1024, 2),
                     'size_mb' => round($file->getSize() / 1024 / 1024, 2),
@@ -116,7 +116,7 @@ class DemandeLivraisonController extends Controller
             ], 422);
         }
         
-        \Log::info('=== VALIDATION PASSED ===');
+        Log::info('=== VALIDATION PASSED ===');
 
 
     $validatedData = $validated->validated();
@@ -185,11 +185,11 @@ class DemandeLivraisonController extends Controller
         // Upload de la photo (nullable)
         $photoPath = null;
         if ($request->hasFile('colis_photo')) {
-            \Log::info('Photo field exists in request');
+            Log::info('Photo field exists in request');
             $utilsController = new UtilsController();
             $photoPath = $utilsController->uploadPhoto($request, 'colis_photo');
         } else {
-            \Log::warning('No colis_photo field in request', [
+            Log::warning('No colis_photo field in request', [
                 'all_files' => $request->allFiles(),
                 'has_file' => $request->hasFile('colis_photo')
             ]);
@@ -298,7 +298,8 @@ class DemandeLivraisonController extends Controller
             $demande->load([
                 'client',
                 'destinataire',
-                'colis',     
+                'colis',
+                'livraison'     
                   ]),
 
         201);
