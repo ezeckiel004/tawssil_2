@@ -4,14 +4,17 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 class ModifyNavettesReplaceLivreurWithHub extends Migration
 {
     public function up()
     {
+        // Supprimer la clé étrangère avec SQL brut si elle existe
         Schema::table('navettes', function (Blueprint $table) {
-            // Supprimer la colonne livreur_id si elle existe
             if (Schema::hasColumn('navettes', 'livreur_id')) {
+                // Utiliser SQL brut pour supprimer la clé étrangère
+                DB::statement('ALTER TABLE navettes DROP FOREIGN KEY navettes_livreur_id_foreign');
                 $table->dropColumn('livreur_id');
             }
 

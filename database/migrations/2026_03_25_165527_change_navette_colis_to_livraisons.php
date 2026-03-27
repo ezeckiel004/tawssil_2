@@ -34,9 +34,10 @@ class ChangeNavetteColisToLivraisons extends Migration
 
                 foreach ($oldData as $data) {
                     // Trouver la livraison associée au colis
-                    $colis = DB::table('colis')->where('id', $data->colis_id)->first();
-                    if ($colis) {
-                        $livraison = DB::table('livraisons')->where('colis_id', $data->colis_id)->first();
+                    // navette_colis.colis_id -> demande_livraisons.colis_id -> livraisons.demande_livraisons_id
+                    $demandeLivraison = DB::table('demande_livraisons')->where('colis_id', $data->colis_id)->first();
+                    if ($demandeLivraison) {
+                        $livraison = DB::table('livraisons')->where('demande_livraisons_id', $demandeLivraison->id)->first();
                         if ($livraison) {
                             DB::table('navette_livraison')->insert([
                                 'navette_id' => $data->navette_id,
