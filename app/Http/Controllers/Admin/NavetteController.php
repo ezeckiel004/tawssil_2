@@ -583,6 +583,8 @@ public function index(Request $request): JsonResponse
                 ], 400);
             }
 
+            Log::info('Tentative de terminer la navette avec ID: ' . $id);
+
             $navette = Navette::find($id);
 
             if (!$navette) {
