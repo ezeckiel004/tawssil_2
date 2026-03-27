@@ -10,7 +10,7 @@ class AddFieldsToGestionnaireGains extends Migration
     public function up()
     {
         Schema::table('gestionnaire_gains', function (Blueprint $table) {
-            $table->uuid('hub_id')->nullable()->after('gestionnaire_id');
+            $table->unsignedBigInteger('hub_id')->nullable()->after('gestionnaire_id');
             $table->uuid('navette_id')->nullable()->after('livraison_id');
 
             $table->foreign('hub_id')->references('id')->on('hubs')->onDelete('set null');
