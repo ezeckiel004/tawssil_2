@@ -148,6 +148,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::get('/dashboard/charts', [DashboardController::class, 'charts']);
 
+         Route::prefix('livreur-assignations')->group(function () {
+            Route::get('/', [App\Http\Controllers\Admin\LivreurAssignationController::class, 'index']);
+            Route::post('/', [App\Http\Controllers\Admin\LivreurAssignationController::class, 'store']);
+            Route::get('/disponibles', [App\Http\Controllers\Admin\LivreurAssignationController::class, 'getLivreursDisponibles']);
+            Route::get('/{id}', [App\Http\Controllers\Admin\LivreurAssignationController::class, 'show']);
+            Route::put('/{id}', [App\Http\Controllers\Admin\LivreurAssignationController::class, 'update']);
+            Route::delete('/{id}', [App\Http\Controllers\Admin\LivreurAssignationController::class, 'destroy']);
+            Route::post('/{id}/terminer', [App\Http\Controllers\Admin\LivreurAssignationController::class, 'terminer']);
+        });
+
         Route::prefix('hubs')->group(function () {
             Route::get('/', [App\Http\Controllers\Admin\HubController::class, 'index']);
             Route::post('/', [App\Http\Controllers\Admin\HubController::class, 'store']);
