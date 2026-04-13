@@ -330,6 +330,19 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/demander-multiple', [GainController::class, 'demanderPaiementMultiple']);
         });
 
+         // ⭐ LIVRAISONS - AVEC LES NOUVELLES ROUTES D'ASSIGNATION ⭐
+        Route::prefix('livraisons')->group(function () {
+            Route::get('/', [App\Http\Controllers\Manager\LivraisonController::class, 'index']);
+            Route::get('search', [App\Http\Controllers\Manager\LivraisonController::class, 'search']);
+            Route::get('status/{status}', [App\Http\Controllers\Manager\LivraisonController::class, 'byStatus']);
+            Route::get('{id}', [App\Http\Controllers\Manager\LivraisonController::class, 'show']);
+            Route::patch('{id}/status', [App\Http\Controllers\Manager\LivraisonController::class, 'updateStatus']);
+
+            // ⭐ NOUVELLES ROUTES POUR L'ASSIGNATION DES LIVREURS PAR MANAGER
+            Route::patch('{id}/assign-livreur', [App\Http\Controllers\Manager\LivraisonController::class, 'assignLivreur']);
+            Route::get('disponibles/livreurs', [App\Http\Controllers\Manager\LivraisonController::class, 'getLivreursDisponibles']);
+        });
+
         // Livraisons
         Route::prefix('livraisons')->group(function () {
             Route::get('/', [App\Http\Controllers\Manager\LivraisonController::class, 'index']);
