@@ -25,6 +25,7 @@ class DemandeLivraison extends Model
         'lng_depot',
         'lat_delivery',
         'lng_delivery',
+        'depose_au_depot',
     ];
 
     protected $casts = [
