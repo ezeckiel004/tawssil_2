@@ -32,214 +32,215 @@ class DemandeLivraisonController extends Controller
             'data' => $demandes,
         ], 200);
     }
-    
+
     /**
- * Récupérer les destinataires précédents d'un client
- */
-/**
- * Récupérer les destinataires précédents d'un client
- */
-public function getPreviousDestinataires(Request $request): JsonResponse
-{
-    $client = $request->user()?->client;
+     * Récupérer les destinataires précédents d'un client
+     */
+    public function getPreviousDestinataires(Request $request): JsonResponse
+    {
+        $client = $request->user()?->client;
 
-    if (!$client) {
-        Log::warning('getPreviousDestinataires → Client non trouvé pour user ID: ' . ($request->user()?->id ?? 'null'));
+        if (!$client) {
+            Log::warning('getPreviousDestinataires → Client non trouvé pour user ID: ' . ($request->user()?->id ?? 'null'));
+            return response()->json([
+                'success' => false,
+                'message' => 'Client non authentifié',
+            ], 401);
+        }
+
+        $destinataires = DemandeLivraison::where('client_id', $client->id)
+            ->with('destinataire.user')
+            ->select('destinataire_id')
+            ->distinct()
+            ->get()
+            ->map(function ($item) {
+                $user = $item->destinataire?->user;
+                return [
+                    'id'        => $item->destinataire_id,
+                    'nom'       => $user?->nom ?? '',
+                    'prenom'    => $user?->prenom ?? '',
+                    'email'     => $user?->email ?? '',
+                    'telephone' => $user?->telephone ?? '',
+                    'full_name' => trim(($user?->nom ?? '') . ' ' . ($user?->prenom ?? '')),
+                ];
+            })
+            ->filter(fn($d) => !empty($d['full_name']) || !empty($d['telephone']));
+
+        Log::info('getPreviousDestinataires → ' . $destinataires->count() . ' destinataires trouvés pour client ' . $client->id);
+
         return response()->json([
-            'success' => false,
-            'message' => 'Client non authentifié',
-        ], 401);
+            'success' => true,
+            'data'    => $destinataires,
+        ]);
     }
-
-    $destinataires = DemandeLivraison::where('client_id', $client->id)
-        ->with('destinataire.user')
-        ->select('destinataire_id')
-        ->distinct()
-        ->get()
-        ->map(function ($item) {
-            $user = $item->destinataire?->user;
-            return [
-                'id'        => $item->destinataire_id,
-                'nom'       => $user?->nom ?? '',
-                'prenom'    => $user?->prenom ?? '',
-                'email'     => $user?->email ?? '',
-                'telephone' => $user?->telephone ?? '',
-                'full_name' => trim(($user?->nom ?? '') . ' ' . ($user?->prenom ?? '')),
-            ];
-        })
-        ->filter(fn($d) => !empty($d['full_name']) || !empty($d['telephone']));
-
-    Log::info('getPreviousDestinataires → ' . $destinataires->count() . ' destinataires trouvés pour client ' . $client->id);
-
-    return response()->json([
-        'success' => true,
-        'data'    => $destinataires,
-    ]);
-}
 
     /**
      * Créer une nouvelle demande de livraison.
      */
-    /**
-     * Créer une nouvelle demande de livraison.
-     */public function store(Request $request): JsonResponse
-{
-    Log::info('=== DEBUT DEMANDE LIVRAISON ===');
-    Log::info('depose_au_depot reçu : ' . json_encode($request->input('depose_au_depot')));
-    Log::info('All input keys: ' . json_encode(array_keys($request->all())));
+    public function store(Request $request): JsonResponse
+    {
+        Log::info('=== DEBUT DEMANDE LIVRAISON ===');
+        Log::info('depose_au_depot reçu : ' . json_encode($request->input('depose_au_depot')));
+        Log::info('All input keys: ' . json_encode(array_keys($request->all())));
 
-    // RÈGLES DE VALIDATION
-    $rules = [
-        'client_id'              => 'required|string|exists:clients,id',
-        'depose_au_depot'        => 'required|in:true,false,1,0',
-        'colis_poids'            => 'required|numeric|min:0.1',
-        'colis_prix'             => 'required|numeric|min:0.1',
-        'prix'                   => 'required|numeric|min:0.1',
-        'colis_type'             => 'nullable|string',
-        'destinataire_nom'       => 'required|string|max:255',
-        'destinataire_email'     => 'nullable|email|max:255',
-        'destinataire_telephone' => 'required|string|max:20',
-        'colis_photo'            => 'nullable|file|max:10240',
+        // RÈGLES DE VALIDATION
+        $rules = [
+            'client_id'              => 'required|string|exists:clients,id',
+            'depose_au_depot'        => 'required|in:true,false,1,0',
+            'colis_poids'            => 'required|numeric|min:0.1',
+            'colis_prix'             => 'required|numeric|min:0.1',
+            'prix'                   => 'required|numeric|min:0.1',
+            'colis_type'             => 'nullable|string',
+            'destinataire_nom'       => 'required|string|max:255',
+            'destinataire_email'     => 'nullable|email|max:255',
+            'destinataire_telephone' => 'required|string|max:20',
+            'colis_photo'            => 'nullable|file|max:10240',
 
-        // === TOUJOURS VALIDÉS (même en mode dépôt) ===
-        'wilaya_depot'           => 'nullable|string|max:255',
-        'commune_depot'          => 'nullable|string|max:255',
-        'wilaya'                 => 'required|string|max:255',
-        'commune'                => 'required|string|max:255',
-        'addresse_delivery'      => 'nullable|string|max:255',
-        'lat_delivery'           => 'nullable|numeric',
-        'lng_delivery'           => 'nullable|numeric',
-    ];
+            // === TOUJOURS VALIDÉS (même en mode dépôt) ===
+            'wilaya_depot'           => 'nullable|string|max:255',
+            'commune_depot'          => 'nullable|string|max:255',
+            'wilaya'                 => 'required|string|max:255',
+            'commune'                => 'required|string|max:255',
+            'addresse_delivery'      => 'nullable|string|max:255',
+            'lat_delivery'           => 'nullable|numeric',
+            'lng_delivery'           => 'nullable|numeric',
+        ];
 
-    // Si NON déposé au dépôt → champs de départ obligatoires
-    if (!$request->boolean('depose_au_depot')) {
-        $rules['wilaya_depot']   = 'required|string|max:255';
-        $rules['commune_depot']  = 'required|string|max:255';
-        $rules['addresse_depot'] = 'required|string|max:255';
-        $rules['lat_depot']      = 'required|numeric';
-        $rules['lng_depot']      = 'required|numeric';
-    }
-
-    $validated = Validator::make($request->all(), $rules);
-
-    if ($validated->fails()) {
-        Log::error('Validation errors:', $validated->errors()->toArray());
-        return response()->json([
-            'success' => false,
-            'message' => 'Erreur de validation',
-            'errors'  => $validated->errors(),
-        ], 422);
-    }
-
-    $validatedData = $validated->validated();
-
-    try {
-        DB::beginTransaction();
-
-        // === Destinataire ===
-        $user = null;
-        if (!empty($validatedData['destinataire_email'])) {
-            $user = User::where('email', $validatedData['destinataire_email'])->first();
+        // Si NON déposé au dépôt → champs de départ obligatoires
+        if (!$request->boolean('depose_au_depot')) {
+            $rules['wilaya_depot']   = 'required|string|max:255';
+            $rules['commune_depot']  = 'required|string|max:255';
+            $rules['addresse_depot'] = 'required|string|max:255';
+            $rules['lat_depot']      = 'required|numeric';
+            $rules['lng_depot']      = 'required|numeric';
         }
-        if (!$user) {
-            $user = User::where('telephone', $validatedData['destinataire_telephone'])->first();
+
+        $validated = Validator::make($request->all(), $rules);
+
+        if ($validated->fails()) {
+            Log::error('Validation errors:', $validated->errors()->toArray());
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur de validation',
+                'errors'  => $validated->errors(),
+            ], 422);
         }
-        if (!$user) {
-            $parts = explode(' ', $validatedData['destinataire_nom']);
-            $user = User::create([
-                'nom'      => implode(' ', $parts),
-                'prenom'   => array_pop($parts),
-                'email'    => $validatedData['destinataire_email'] ?? null,
-                'telephone'=> $validatedData['destinataire_telephone'],
-                'password' => bcrypt('default_password'),
-                'role'     => 'client_destinataire',
-                'actif'    => true,
+
+        $validatedData = $validated->validated();
+
+        try {
+            DB::beginTransaction();
+
+            // === Destinataire ===
+            $user = null;
+            if (!empty($validatedData['destinataire_email'])) {
+                $user = User::where('email', $validatedData['destinataire_email'])->first();
+            }
+            if (!$user) {
+                $user = User::where('telephone', $validatedData['destinataire_telephone'])->first();
+            }
+            if (!$user) {
+                $parts = explode(' ', $validatedData['destinataire_nom']);
+                $user = User::create([
+                    'nom'      => implode(' ', $parts),
+                    'prenom'   => array_pop($parts),
+                    'email'    => $validatedData['destinataire_email'] ?? null,
+                    'telephone'=> $validatedData['destinataire_telephone'],
+                    'password' => bcrypt('default_password'),
+                    'role'     => 'client_destinataire',
+                    'actif'    => true,
+                ]);
+            }
+            $destinataire = Client::firstOrCreate(
+                ['user_id' => $user->id],
+                ['status' => 'active']
+            );
+
+            // === Colis ===
+            $colisLabel = 'COLIS-' . strtoupper(uniqid());
+            $photoPath = null;
+            if ($request->hasFile('colis_photo')) {
+                $utilsController = new UtilsController();
+                $photoPath = $utilsController->uploadPhoto($request, 'colis_photo');
+            }
+            $colis = Colis::create([
+                'poids'          => $validatedData['colis_poids'],
+                'colis_type'     => $validatedData['colis_type'] ?? null,
+                'colis_label'    => $colisLabel,
+                'colis_photo'    => $photoPath,
+                'colis_photo_url'=> $photoPath ? asset('storage/' . $photoPath) : null,
+                'colis_prix'     => $validatedData['colis_prix'],
             ]);
-        }
-        $destinataire = Client::firstOrCreate(
-            ['user_id' => $user->id],
-            ['status' => 'active']
-        );
 
-        // === Colis ===
-        $colisLabel = 'COLIS-' . strtoupper(uniqid());
-        $photoPath = null;
-        if ($request->hasFile('colis_photo')) {
-            $utilsController = new UtilsController();
-            $photoPath = $utilsController->uploadPhoto($request, 'colis_photo');
-        }
-        $colis = Colis::create([
-            'poids'          => $validatedData['colis_poids'],
-            'colis_type'     => $validatedData['colis_type'] ?? null,
-            'colis_label'    => $colisLabel,
-            'colis_photo'    => $photoPath,
-            'colis_photo_url'=> $photoPath ? asset('storage/' . $photoPath) : null,
-            'colis_prix'     => $validatedData['colis_prix'],
-        ]);
+            // === Demande de livraison ===
+            $demande = DemandeLivraison::create([
+                'client_id'          => $validatedData['client_id'],
+                'depose_au_depot'    => $request->boolean('depose_au_depot'),
+                // Toujours pris du formulaire (même en mode dépôt)
+                'wilaya_depot'       => $validatedData['wilaya_depot'] ?? null,
+                'commune_depot'      => $validatedData['commune_depot'] ?? null,
+                'addresse_depot'     => $request->boolean('depose_au_depot') ? null : ($validatedData['addresse_depot'] ?? null),
+                'lat_depot'          => $request->boolean('depose_au_depot') ? null : ($validatedData['lat_depot'] ?? null),
+                'lng_depot'          => $request->boolean('depose_au_depot') ? null : ($validatedData['lng_depot'] ?? null),
+                'wilaya'             => $validatedData['wilaya'],
+                'commune'            => $validatedData['commune'],
+                'addresse_delivery'  => $validatedData['addresse_delivery'] ?? null,
+                'info_additionnel'   => $validatedData['info_additionnel'] ?? null,
+                'destinataire_id'    => $destinataire->id,
+                'colis_id'           => $colis->id,
+                'prix'               => $validatedData['prix'],
+                'lat_delivery'       => $validatedData['lat_delivery'] ?? null,
+                'lng_delivery'       => $validatedData['lng_delivery'] ?? null,
+            ]);
 
-        // === Demande de livraison ===
-        $demande = DemandeLivraison::create([
-            'client_id'          => $validatedData['client_id'],
-            'depose_au_depot'    => $request->boolean('depose_au_depot'),
-            // Toujours pris du formulaire (même en mode dépôt)
-            'wilaya_depot'       => $validatedData['wilaya_depot'] ?? null,
-            'commune_depot'      => $validatedData['commune_depot'] ?? null,
-            'addresse_depot'     => $request->boolean('depose_au_depot') ? null : ($validatedData['addresse_depot'] ?? null),
-            'lat_depot'          => $request->boolean('depose_au_depot') ? null : ($validatedData['lat_depot'] ?? null),
-            'lng_depot'          => $request->boolean('depose_au_depot') ? null : ($validatedData['lng_depot'] ?? null),
-            'wilaya'             => $validatedData['wilaya'],
-            'commune'            => $validatedData['commune'],
-            'addresse_delivery'  => $validatedData['addresse_delivery'] ?? null,
-            'info_additionnel'   => $validatedData['info_additionnel'] ?? null,
-            'destinataire_id'    => $destinataire->id,
-            'colis_id'           => $colis->id,
-            'prix'               => $validatedData['prix'],
-            'lat_delivery'       => $validatedData['lat_delivery'] ?? null,
-            'lng_delivery'       => $validatedData['lng_delivery'] ?? null,
-        ]);
+            // === Livraison ===
+            // 🔥 MODIFICATION ICI : Si depose_au_depot = true, statut = "en_transit" directement
+            $status = $request->boolean('depose_au_depot') ? 'en_transit' : 'en_attente';
 
-        // === Livraison ===
-        $livraison = Livraison::create([
-            'client_id'            => $validatedData['client_id'],
-            'demande_livraisons_id'=> $demande->id,
-            'code_pin'             => $this->generateUniquePin(),
-        ]);
+            $livraison = Livraison::create([
+                'client_id'            => $validatedData['client_id'],
+                'demande_livraisons_id'=> $demande->id,
+                'code_pin'             => $this->generateUniquePin(),
+                'status'               => $status,  // 🔥 NOUVEAU : statut direct
+            ]);
 
-        // Emails (inchangé)
-        try {
-            $admin = User::where('role', 'admin')->where('email', 'ziattzi133@gmail.com')->first();
-            if ($admin && $admin->email) {
-                Mail::to($admin->email)->send(new NewDeliveryRequestMail($demande));
+            Log::info('Livraison créée avec statut: ' . $status . ' (depose_au_depot=' . ($request->boolean('depose_au_depot') ? 'true' : 'false') . ')');
+
+            // Emails (inchangé)
+            try {
+                $admin = User::where('role', 'admin')->where('email', 'ziattzi133@gmail.com')->first();
+                if ($admin && $admin->email) {
+                    Mail::to($admin->email)->send(new NewDeliveryRequestMail($demande));
+                }
+            } catch (\Exception $e) {
+                Log::error('Erreur mail admin: ' . $e->getMessage());
             }
-        } catch (\Exception $e) {
-            Log::error('Erreur mail admin: ' . $e->getMessage());
-        }
 
-        try {
-            if ($demande->client && $demande->client->user && $demande->client->user->email) {
-                Mail::to($demande->client->user->email)->send(new DeliveryRequestReceivedMail($demande));
+            try {
+                if ($demande->client && $demande->client->user && $demande->client->user->email) {
+                    Mail::to($demande->client->user->email)->send(new DeliveryRequestReceivedMail($demande));
+                }
+            } catch (\Exception $e) {
+                Log::error('Erreur mail client: ' . $e->getMessage());
             }
+
+            DB::commit();
+            Log::info('Demande créée avec succès ID: ' . $demande->id);
+
+            return response()->json(
+                $demande->load(['client', 'destinataire', 'colis', 'livraison']),
+                201
+            );
         } catch (\Exception $e) {
-            Log::error('Erreur mail client: ' . $e->getMessage());
+            DB::rollBack();
+            Log::error('Erreur création demande: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la création de la demande de livraison',
+                'error'   => $e->getMessage(),
+            ], 500);
         }
-
-        DB::commit();
-        Log::info('Demande créée avec succès ID: ' . $demande->id);
-
-        return response()->json(
-            $demande->load(['client', 'destinataire', 'colis', 'livraison']),
-            201
-        );
-    } catch (\Exception $e) {
-        DB::rollBack();
-        Log::error('Erreur création demande: ' . $e->getMessage());
-        return response()->json([
-            'success' => false,
-            'message' => 'Erreur lors de la création de la demande de livraison',
-            'error'   => $e->getMessage(),
-        ], 500);
     }
-}
 
     /**
      * Afficher une demande de livraison spécifique.
@@ -299,14 +300,11 @@ public function getPreviousDestinataires(Request $request): JsonResponse
     public function generateUniquePin(): string
     {
         do {
-            // Générer un code PIN aléatoire à 5 chiffres
             $pin = str_pad(random_int(0, 99999), 5, '0', STR_PAD_LEFT);
-        } while (Livraison::where('code_pin', $pin)->exists()); // Vérifier l'unicité
+        } while (Livraison::where('code_pin', $pin)->exists());
 
         return $pin;
     }
-
-
 
     /**
      * Supprimer une demande de livraison.

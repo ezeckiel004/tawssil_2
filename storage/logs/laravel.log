@@ -34220,3 +34220,97 @@
 [2026-04-16 17:19:24] local.INFO: RÉSULTAT FINAL #35d76879-9457-4f6d-ac6d-72cd113ff898 - wilayaNumber: 16, wilayaName: Alger  
 [2026-04-16 17:19:24] local.INFO: Données préparées pour HTML - Livraison: 35d76879-9457-4f6d-ac6d-72cd113ff898  
 [2026-04-16 17:19:24] local.INFO: HTML généré avec succès - Taille: 15249 caractères  
+[2026-04-17 10:58:51] local.ERROR: Cannot declare class App\Models\ResponseAvis, because the name is already in use {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Cannot declare class App\\Models\\ResponseAvis, because the name is already in use at C:\\Users\\DOKI\\Documents\\tawssil_2\\app\\Models\\ResponseAvis.php:8)
+[stacktrace]
+#0 {main}
+"} 
+[2026-04-17 12:04:02] local.INFO: Récupération de la livraison avec ID: 0f58523b-9632-441e-8a8e-1ac665c1259d  
+[2026-04-17 12:04:02] local.INFO: Livraison trouvée: 0f58523b-9632-441e-8a8e-1ac665c1259d  
+[2026-04-17 12:04:03] local.INFO: Récupération de la livraison avec ID: 0f58523b-9632-441e-8a8e-1ac665c1259d  
+[2026-04-17 12:04:03] local.INFO: Livraison trouvée: 0f58523b-9632-441e-8a8e-1ac665c1259d  
+[2026-04-17 12:08:11] local.INFO: Récupération de la livraison avec ID: 3bdce43c-c212-45f0-bdfa-083c7ff8ae68  
+[2026-04-17 12:08:11] local.INFO: Livraison trouvée: 3bdce43c-c212-45f0-bdfa-083c7ff8ae68  
+[2026-04-17 12:08:12] local.INFO: Récupération de la livraison avec ID: 3bdce43c-c212-45f0-bdfa-083c7ff8ae68  
+[2026-04-17 12:08:12] local.INFO: Livraison trouvée: 3bdce43c-c212-45f0-bdfa-083c7ff8ae68  
+[2026-04-17 12:10:59] local.INFO: Récupération de la livraison avec ID: 0220feae-f53b-4555-b9fb-e247c3b555e4  
+[2026-04-17 12:10:59] local.INFO: Livraison trouvée: 0220feae-f53b-4555-b9fb-e247c3b555e4  
+[2026-04-17 12:11:00] local.INFO: Récupération de la livraison avec ID: 0220feae-f53b-4555-b9fb-e247c3b555e4  
+[2026-04-17 12:11:00] local.INFO: Livraison trouvée: 0220feae-f53b-4555-b9fb-e247c3b555e4  
+[2026-04-17 13:08:07] local.INFO: Récupération de la livraison avec ID: 0220feae-f53b-4555-b9fb-e247c3b555e4  
+[2026-04-17 13:08:07] local.INFO: Livraison trouvée: 0220feae-f53b-4555-b9fb-e247c3b555e4  
+[2026-04-17 13:08:09] local.INFO: Récupération de la livraison avec ID: 0220feae-f53b-4555-b9fb-e247c3b555e4  
+[2026-04-17 13:08:09] local.INFO: Livraison trouvée: 0220feae-f53b-4555-b9fb-e247c3b555e4  
+[2026-04-17 13:43:58] local.WARNING: No file found for field {"field_name":"photo"} 
+[2026-04-17 13:46:17] local.INFO: === DEBUT DEMANDE LIVRAISON ===  
+[2026-04-17 13:46:17] local.INFO: depose_au_depot reçu : true  
+[2026-04-17 13:46:17] local.INFO: All input keys: ["client_id","depose_au_depot","colis_poids","colis_prix","prix","colis_type","destinataire_nom","destinataire_email","destinataire_telephone","wilaya","commune","addresse_delivery","lat_delivery","lng_delivery"]  
+[2026-04-17 13:46:19] local.INFO: 📧 [MAIL] Constructeur - Demande #c895752d-ac79-4edf-bea2-5a3e11ada477  
+[2026-04-17 13:46:20] local.INFO: 📎 [MAIL] Début attachments() pour la demande #c895752d-ac79-4edf-bea2-5a3e11ada477  
+[2026-04-17 13:46:20] local.INFO: 📦 [MAIL] Livraison #f3d35d43-1228-47c9-a8c6-cff1a1f86597 trouvée  
+[2026-04-17 13:46:20] local.INFO: 🖨️ [MAIL] Préparation des données pour le PDF...  
+[2026-04-17 13:46:20] local.INFO: 🔄 [MAIL] preparePrintData - Début  
+[2026-04-17 13:46:20] local.INFO: 🖼️ [MAIL] Recherche du logo...  
+[2026-04-17 13:46:20] local.INFO: 🖼️ [MAIL] Chemin du logo: C:\Users\DOKI\Documents\tawssil_2\public\Tawsillogo.png  
+[2026-04-17 13:46:20] local.INFO: 🖼️ [MAIL] Fichier logo trouvé  
+[2026-04-17 13:46:21] local.INFO: 🖼️ [MAIL] Logo converti en base64, taille: 4544 octets  
+[2026-04-17 13:46:21] local.INFO: ✅ [MAIL] preparePrintData - Terminé avec succès  
+[2026-04-17 13:46:21] local.INFO: 🖼️ [MAIL] Logo base64 généré, longueur: 6082 caractères  
+[2026-04-17 13:46:21] local.INFO: 🖼️ [MAIL] Aperçu logo: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFMA...  
+[2026-04-17 13:46:21] local.INFO: 📄 [MAIL] Génération du PDF avec vue: pdf.bordereau-mail  
+[2026-04-17 13:46:30] local.INFO: ✅ [MAIL] PDF généré avec succès, taille: 15478 octets  
+[2026-04-17 13:46:35] local.INFO: Demande créée avec succès ID: c895752d-ac79-4edf-bea2-5a3e11ada477  
+[2026-04-17 13:48:13] local.INFO: Récupération de la livraison avec ID: f3d35d43-1228-47c9-a8c6-cff1a1f86597  
+[2026-04-17 13:48:13] local.INFO: Livraison trouvée: f3d35d43-1228-47c9-a8c6-cff1a1f86597  
+[2026-04-17 13:48:14] local.INFO: Récupération de la livraison avec ID: f3d35d43-1228-47c9-a8c6-cff1a1f86597  
+[2026-04-17 13:48:14] local.INFO: Livraison trouvée: f3d35d43-1228-47c9-a8c6-cff1a1f86597  
+[2026-04-17 13:49:06] local.INFO: === DEBUT DEMANDE LIVRAISON ===  
+[2026-04-17 13:49:06] local.INFO: depose_au_depot reçu : true  
+[2026-04-17 13:49:06] local.INFO: All input keys: ["client_id","depose_au_depot","colis_poids","colis_prix","prix","colis_type","destinataire_nom","destinataire_email","destinataire_telephone","wilaya_depot","commune_depot","wilaya","commune","addresse_delivery","lat_delivery","lng_delivery"]  
+[2026-04-17 13:49:06] local.INFO: 📧 [MAIL] Constructeur - Demande #0398fb2c-4ea1-43d0-a319-49fb2047e02a  
+[2026-04-17 13:49:06] local.INFO: 📎 [MAIL] Début attachments() pour la demande #0398fb2c-4ea1-43d0-a319-49fb2047e02a  
+[2026-04-17 13:49:06] local.INFO: 📦 [MAIL] Livraison #387833a1-8f0c-49b6-b0fc-a0fad0d8412c trouvée  
+[2026-04-17 13:49:06] local.INFO: 🖨️ [MAIL] Préparation des données pour le PDF...  
+[2026-04-17 13:49:06] local.INFO: 🔄 [MAIL] preparePrintData - Début  
+[2026-04-17 13:49:06] local.INFO: 🖼️ [MAIL] Recherche du logo...  
+[2026-04-17 13:49:06] local.INFO: 🖼️ [MAIL] Chemin du logo: C:\Users\DOKI\Documents\tawssil_2\public\Tawsillogo.png  
+[2026-04-17 13:49:06] local.INFO: 🖼️ [MAIL] Fichier logo trouvé  
+[2026-04-17 13:49:06] local.INFO: 🖼️ [MAIL] Logo converti en base64, taille: 4544 octets  
+[2026-04-17 13:49:06] local.INFO: ✅ [MAIL] preparePrintData - Terminé avec succès  
+[2026-04-17 13:49:06] local.INFO: 🖼️ [MAIL] Logo base64 généré, longueur: 6082 caractères  
+[2026-04-17 13:49:06] local.INFO: 🖼️ [MAIL] Aperçu logo: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFMA...  
+[2026-04-17 13:49:06] local.INFO: 📄 [MAIL] Génération du PDF avec vue: pdf.bordereau-mail  
+[2026-04-17 13:49:08] local.INFO: ✅ [MAIL] PDF généré avec succès, taille: 15666 octets  
+[2026-04-17 13:49:10] local.INFO: Demande créée avec succès ID: 0398fb2c-4ea1-43d0-a319-49fb2047e02a  
+[2026-04-17 13:50:04] local.INFO: Récupération de la livraison avec ID: 387833a1-8f0c-49b6-b0fc-a0fad0d8412c  
+[2026-04-17 13:50:04] local.INFO: Livraison trouvée: 387833a1-8f0c-49b6-b0fc-a0fad0d8412c  
+[2026-04-17 13:50:05] local.INFO: Récupération de la livraison avec ID: 387833a1-8f0c-49b6-b0fc-a0fad0d8412c  
+[2026-04-17 13:50:05] local.INFO: Livraison trouvée: 387833a1-8f0c-49b6-b0fc-a0fad0d8412c  
+[2026-04-17 14:04:17] local.INFO: === DEBUT DEMANDE LIVRAISON ===  
+[2026-04-17 14:04:17] local.INFO: depose_au_depot reçu : true  
+[2026-04-17 14:04:17] local.INFO: All input keys: ["client_id","depose_au_depot","colis_poids","colis_prix","prix","colis_type","destinataire_nom","destinataire_email","destinataire_telephone","wilaya_depot","commune_depot","wilaya","commune","addresse_delivery","lat_delivery","lng_delivery"]  
+[2026-04-17 14:04:17] local.INFO: Livraison créée avec statut: en_transit (depose_au_depot=true)  
+[2026-04-17 14:04:17] local.INFO: 📧 [MAIL] Constructeur - Demande #2553c703-70f6-4933-83eb-25097cfabbc5  
+[2026-04-17 14:04:17] local.INFO: 📎 [MAIL] Début attachments() pour la demande #2553c703-70f6-4933-83eb-25097cfabbc5  
+[2026-04-17 14:04:17] local.INFO: 📦 [MAIL] Livraison #3c498dce-4fd0-4f19-a31a-12cfbf31eab4 trouvée  
+[2026-04-17 14:04:17] local.INFO: 🖨️ [MAIL] Préparation des données pour le PDF...  
+[2026-04-17 14:04:17] local.INFO: 🔄 [MAIL] preparePrintData - Début  
+[2026-04-17 14:04:17] local.INFO: 🖼️ [MAIL] Recherche du logo...  
+[2026-04-17 14:04:17] local.INFO: 🖼️ [MAIL] Chemin du logo: C:\Users\DOKI\Documents\tawssil_2\public\Tawsillogo.png  
+[2026-04-17 14:04:17] local.INFO: 🖼️ [MAIL] Fichier logo trouvé  
+[2026-04-17 14:04:17] local.INFO: 🖼️ [MAIL] Logo converti en base64, taille: 4544 octets  
+[2026-04-17 14:04:17] local.INFO: ✅ [MAIL] preparePrintData - Terminé avec succès  
+[2026-04-17 14:04:17] local.INFO: 🖼️ [MAIL] Logo base64 généré, longueur: 6082 caractères  
+[2026-04-17 14:04:17] local.INFO: 🖼️ [MAIL] Aperçu logo: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFMA...  
+[2026-04-17 14:04:17] local.INFO: 📄 [MAIL] Génération du PDF avec vue: pdf.bordereau-mail  
+[2026-04-17 14:04:18] local.INFO: ✅ [MAIL] PDF généré avec succès, taille: 15752 octets  
+[2026-04-17 14:04:21] local.INFO: Demande créée avec succès ID: 2553c703-70f6-4933-83eb-25097cfabbc5  
+[2026-04-17 14:04:46] local.INFO: Récupération de la livraison avec ID: 3c498dce-4fd0-4f19-a31a-12cfbf31eab4  
+[2026-04-17 14:04:46] local.INFO: Livraison trouvée: 3c498dce-4fd0-4f19-a31a-12cfbf31eab4  
+[2026-04-17 14:04:46] local.INFO: Récupération de la livraison avec ID: 3c498dce-4fd0-4f19-a31a-12cfbf31eab4  
+[2026-04-17 14:04:46] local.INFO: Livraison trouvée: 3c498dce-4fd0-4f19-a31a-12cfbf31eab4  
+[2026-04-17 14:08:08] local.INFO: Manager - Début assignation livreur pour livraison ID: 3c498dce-4fd0-4f19-a31a-12cfbf31eab4  
+[2026-04-17 14:08:08] local.INFO: Manager - Livreur assigné {"livraison_id":"3c498dce-4fd0-4f19-a31a-12cfbf31eab4","livreur_id":"9ccd17e8-5948-4f92-b6dc-53605492e398","type":"distributeur","depot_client":false} 
+[2026-04-17 14:08:29] local.INFO: Récupération de la livraison avec ID: 3c498dce-4fd0-4f19-a31a-12cfbf31eab4  
+[2026-04-17 14:08:29] local.INFO: Livraison trouvée: 3c498dce-4fd0-4f19-a31a-12cfbf31eab4  
+[2026-04-17 14:08:30] local.INFO: Récupération de la livraison avec ID: 3c498dce-4fd0-4f19-a31a-12cfbf31eab4  
+[2026-04-17 14:08:30] local.INFO: Livraison trouvée: 3c498dce-4fd0-4f19-a31a-12cfbf31eab4  

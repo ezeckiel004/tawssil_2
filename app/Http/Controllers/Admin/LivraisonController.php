@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-
 use App\Http\Controllers\Controller;
 use App\Models\Livraison;
 use App\Models\Commentaire;
@@ -83,7 +82,6 @@ class LivraisonController extends Controller
             'total_livraisons' => $total
         ];
 
-        // Compter les livraisons selon leur status
         foreach ($livraisons as $livraison) {
             switch ($livraison->status) {
                 case 'livre':
@@ -101,13 +99,9 @@ class LivraisonController extends Controller
             }
         }
 
-        return response()->json(
-            $statuss,
-            200
-        );
+        return response()->json($statuss, 200);
     }
 
-    //Statistiques livreurs
     public function statistiquesLivreur($id): JsonResponse
     {
         $livraisons = Livraison::where('livreur_distributeur_id', $id)
@@ -122,7 +116,6 @@ class LivraisonController extends Controller
             'total_livraisons' => $total
         ];
 
-        // Compter les livraisons selon leur status
         foreach ($livraisons as $livraison) {
             switch ($livraison->status) {
                 case 'livre':
@@ -140,10 +133,7 @@ class LivraisonController extends Controller
             }
         }
 
-        return response()->json(
-            $status,
-            200
-        );
+        return response()->json($status, 200);
     }
 
     public function livraisonsEnCours(): JsonResponse
@@ -367,14 +357,9 @@ class LivraisonController extends Controller
         try {
             Log::info("Récupération des livraisons pour livreur ID: " . $id);
 
-            $livraisons = Livraison::where([
-                'livreur_distributeur_id' => $id,
-                'livreur_ramasseur_id' => $id,
-            ])->orWhere([
-                'livreur_distributeur_id' => $id,
-            ])->orWhere([
-                'livreur_ramasseur_id' => $id,
-            ])->get();
+            $livraisons = Livraison::where('livreur_distributeur_id', $id)
+                ->orWhere('livreur_ramasseur_id', $id)
+                ->get();
 
             $datas = [];
             foreach ($livraisons as $livraison) {
@@ -421,15 +406,14 @@ class LivraisonController extends Controller
     }
 
     /**
-     * Attribuer un livreur à une livraison.
+     * Attribuer un livreur à une livraison (version Admin avec gestion depose_au_depot)
      */
     public function assignLivreur(Request $request, $id): JsonResponse
     {
         $validated = Validator::make($request->all(), [
-            'livreur_id' => 'required|string|exists:livreurs,id', // Vérifie que le livreur existe
-            'type' => 'required|integer|in:1,2', // 1 pour ramasseur, 2 pour distributeur
+            'livreur_id' => 'required|string|exists:livreurs,id',
+            'type' => 'required|integer|in:1,2',
         ]);
-
 
         if ($validated->fails()) {
             return response()->json([
@@ -440,8 +424,7 @@ class LivraisonController extends Controller
         }
 
         $validatedData = $validated->validated();
-
-        $livraison = Livraison::find($id);
+        $livraison = Livraison::with('demandeLivraison')->find($id);
         $type = $validatedData['type'];
 
         if (!$livraison) {
@@ -450,31 +433,40 @@ class LivraisonController extends Controller
                 'message' => 'Livraison introuvable',
             ], 404);
         }
+
         if (Auth::user()->role !== 'admin') {
             return response()->json([
                 'success' => false,
-                'message' => 'Vous n\'êtes pas autorisé à attribuer un livreur à cette livraison',
+                'message' => 'Vous n\'êtes pas autorisé à attribuer un livreur',
             ], 403);
+        }
+
+        $demande = $livraison->demandeLivraison;
+
+        if (!$demande) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Demande de livraison associée introuvable',
+            ], 404);
         }
 
         try {
             DB::beginTransaction();
 
-            // Mettre à jour le livreur de la livraison
-            if ($type == 2) {
-                // Type 2 : Livreurs distributeurs (ne peut être assigné que si le statut est 'en_transit')
-                if ($livraison->status !== 'en_transit') {
+            if ($type == 1) { // Ramasseur
+
+                // Vérification CRUCIALE : Si client a déposé au dépôt
+                if ($demande->depose_au_depot) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Le distributeur ne peut être assigné que lorsque la livraison est en transit',
+                        'message' => 'Impossible d\'assigner un ramasseur : le client a déjà déposé le colis au dépôt.',
+                        'details' => [
+                            'depose_au_depot' => true,
+                            'action_requise' => 'Le colis est déjà au dépôt. Assignez directement un distributeur.'
+                        ]
                     ], 400);
                 }
 
-                $livraison->update([
-                    'livreur_distributeur_id' => $validatedData['livreur_id'],
-                ]);
-            } elseif ($type == 1) {
-                // Type 1 : Livreurs ramasseurs (ne peut être assigné que si le statut n'est pas 'ramasse')
                 if ($livraison->status === 'ramasse') {
                     return response()->json([
                         'success' => false,
@@ -482,10 +474,61 @@ class LivraisonController extends Controller
                     ], 400);
                 }
 
+                if (!in_array($livraison->status, ['en_attente', 'prise_en_charge_ramassage'])) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Le ramasseur ne peut être assigné que lorsque la livraison est en attente ou en prise en charge',
+                        'current_status' => $livraison->status,
+                    ], 400);
+                }
+
                 $livraison->update([
                     'livreur_ramasseur_id' => $validatedData['livreur_id'],
                     'status' => 'prise_en_charge_ramassage'
                 ]);
+
+                $message = "Ramasseur assigné avec succès pour le ramassage à domicile";
+
+            } elseif ($type == 2) { // Distributeur
+
+                // CAS SPÉCIAL : Client a déposé au dépôt
+                if ($demande->depose_au_depot) {
+                    if ($livraison->status === 'en_attente') {
+                        $livraison->update([
+                            'livreur_distributeur_id' => $validatedData['livreur_id'],
+                            'status' => 'en_transit'
+                        ]);
+                        $message = "Distributeur assigné avec succès (dépôt client)";
+                    } elseif ($livraison->status === 'en_transit') {
+                        $livraison->update([
+                            'livreur_distributeur_id' => $validatedData['livreur_id'],
+                        ]);
+                        $message = "Distributeur assigné avec succès";
+                    } else {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Le distributeur ne peut être assigné que lorsque la livraison est en attente (dépôt client) ou en transit',
+                            'current_status' => $livraison->status,
+                        ], 400);
+                    }
+                } else {
+                    // Mode normal
+                    if ($livraison->status !== 'en_transit') {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Le distributeur ne peut être assigné que lorsque la livraison est en transit',
+                            'current_status' => $livraison->status,
+                            'required_status' => 'en_transit'
+                        ], 400);
+                    }
+
+                    $livraison->update([
+                        'livreur_distributeur_id' => $validatedData['livreur_id'],
+                    ]);
+
+                    $message = "Distributeur assigné avec succès";
+                }
+
             } else {
                 return response()->json([
                     'success' => false,
@@ -493,43 +536,217 @@ class LivraisonController extends Controller
                 ], 400);
             }
 
-            /*
-            $notificationController = new NotificationController();
-            // Envoi de la notification à l'utilisateur
-            $notificationController->sendNotificationToUser(
-                userId: $livraison->demandeLivraison->client_id,
-                type: NotificationType::LIVRAISON_CONFIRMER,
-                title: "Livreur attribué à la livraison",
-                body: "Un livreur a été attribué à votre livraison. Veuillez vérifier les détails de la livraison."
-            );
-            // Envoi de la notification au livreur
-            $notificationController->sendNotificationToUser(
-                userId: $validatedData['livreur_id'],
-                type: NotificationType::LIVRAISON_ATTRIBUER,
-                title: "Vous avez été attribué à une livraison",
-                body: "Vous avez été attribué à une livraison. Veuillez vérifier les détails de la livraison."
-            );
-            */
             DB::commit();
 
-            /*
+            Log::info("Assignation livreur par admin", [
+                'livraison_id' => $livraison->id,
+                'livreur_id' => $validatedData['livreur_id'],
+                'type' => $type == 1 ? 'ramasseur' : 'distributeur',
+                'depose_au_depot' => $demande->depose_au_depot,
+                'admin_id' => Auth::id()
+            ]);
+
             return response()->json([
                 'success' => true,
-                'message' => 'Livreur attribué avec succès à la livraison',
-                'data' => $livraison,
+                'message' => $message,
+                'data' => [
+                    'livraison' => $livraison->fresh(['livreurDistributeur.user', 'livreurRamasseur.user']),
+                    'depose_au_depot' => $demande->depose_au_depot
+                ]
             ], 200);
-            */
-            return response()->json(
-                $livraison,
-                200
-            );
+
         } catch (\Exception $e) {
             DB::rollBack();
+
+            Log::error('Erreur lors de l\'attribution du livreur', [
+                'error' => $e->getMessage(),
+                'livraison_id' => $id,
+                'type' => $type
+            ]);
 
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors de l\'attribution du livreur',
                 'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Obtenir les détails complets d'une livraison avec workflow adapté
+     */
+    public function getLivraisonDetails($id): JsonResponse
+    {
+        $livraison = Livraison::with([
+            'demandeLivraison',
+            'livreurRamasseur.user',
+            'livreurDistributeur.user',
+            'client.user',
+            'commentaires'
+        ])->find($id);
+
+        if (!$livraison) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Livraison introuvable'
+            ], 404);
+        }
+
+        $demande = $livraison->demandeLivraison;
+
+        $actions_possibles = [];
+
+        if ($demande->depose_au_depot) {
+            $actions_possibles = [
+                'assigner_distributeur' => in_array($livraison->status, ['en_attente', 'en_transit']),
+                'passer_en_transit' => $livraison->status === 'en_attente',
+                'marquer_livre' => $livraison->status === 'prise_en_charge_livraison' || $livraison->status === 'en_transit',
+            ];
+        } else {
+            $actions_possibles = [
+                'assigner_ramasseur' => in_array($livraison->status, ['en_attente', 'prise_en_charge_ramassage']),
+                'assigner_distributeur' => $livraison->status === 'en_transit',
+                'marquer_ramasse' => $livraison->status === 'prise_en_charge_ramassage' && $livraison->livreur_ramasseur_id,
+                'mettre_en_transit' => $livraison->status === 'ramasse',
+                'marquer_livre' => $livraison->status === 'prise_en_charge_livraison',
+            ];
+        }
+
+        $prochaines_etapes = $this->getProchainesEtapes($livraison, $demande);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'livraison' => $livraison,
+                'demande' => $demande,
+                'depose_au_depot' => $demande->depose_au_depot,
+                'workflow' => $demande->depose_au_depot ? 'depot_client' : 'ramassage_domicile',
+                'actions_possibles' => $actions_possibles,
+                'prochaines_etapes' => $prochaines_etapes
+            ]
+        ]);
+    }
+
+    /**
+     * Obtenir les prochaines étapes recommandées
+     */
+    private function getProchainesEtapes($livraison, $demande): array
+    {
+        $etapes = [];
+
+        if ($demande->depose_au_depot) {
+            switch ($livraison->status) {
+                case 'en_attente':
+                    $etapes = [
+                        '1. Assigner un distributeur (le colis est déjà au dépôt)',
+                        '2. Le distributeur prend en charge et livre'
+                    ];
+                    break;
+                case 'en_transit':
+                    $etapes = [
+                        '1. Le colis est en transit vers le destinataire',
+                        '2. Assigner un distributeur si ce n\'est pas déjà fait'
+                    ];
+                    break;
+                case 'prise_en_charge_livraison':
+                    $etapes = [
+                        '1. Le distributeur a pris en charge la livraison',
+                        '2. Attendre la confirmation de livraison'
+                    ];
+                    break;
+            }
+        } else {
+            switch ($livraison->status) {
+                case 'en_attente':
+                    $etapes = [
+                        '1. Assigner un ramasseur',
+                        '2. Le ramasseur va chercher le colis',
+                        '3. Assigner un distributeur pour la livraison'
+                    ];
+                    break;
+                case 'prise_en_charge_ramassage':
+                    $etapes = [
+                        '1. Le ramasseur a été assigné',
+                        '2. Valider le ramassage quand le colis est récupéré'
+                    ];
+                    break;
+                case 'ramasse':
+                    $etapes = [
+                        '1. Le colis a été ramassé',
+                        '2. Mettre en transit vers le hub',
+                        '3. Assigner un distributeur'
+                    ];
+                    break;
+                case 'en_transit':
+                    $etapes = [
+                        '1. Le colis est en transit',
+                        '2. Assigner un distributeur'
+                    ];
+                    break;
+            }
+        }
+
+        return $etapes;
+    }
+
+    /**
+     * Passer une livraison en transit (spécial dépôt client)
+     */
+    public function passerEnTransit($id): JsonResponse
+    {
+        try {
+            DB::beginTransaction();
+
+            $livraison = Livraison::with('demandeLivraison')->find($id);
+
+            if (!$livraison) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Livraison introuvable'
+                ], 404);
+            }
+
+            $demande = $livraison->demandeLivraison;
+
+            if (!$demande->depose_au_depot) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Cette action est réservée aux livraisons avec dépôt au point relais'
+                ], 400);
+            }
+
+            if ($livraison->status !== 'en_attente') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Impossible de passer en transit : la livraison n\'est pas en attente',
+                    'current_status' => $livraison->status
+                ], 400);
+            }
+
+            $livraison->update([
+                'status' => 'en_transit'
+            ]);
+
+            DB::commit();
+
+            Log::info("Livraison passée en transit (dépôt client)", [
+                'livraison_id' => $livraison->id,
+                'admin_id' => Auth::id()
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'La livraison est maintenant en transit',
+                'data' => $livraison->fresh()
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors du passage en transit',
+                'error' => $e->getMessage()
             ], 500);
         }
     }
@@ -597,92 +814,87 @@ class LivraisonController extends Controller
      * Mettre à jour le status d'une livraison.
      */
     public function updateStatus(Request $request, $id): JsonResponse
-{
-    Log::info("Début mise à jour du statut pour livraison ID: " . $id);
+    {
+        Log::info("Début mise à jour du statut pour livraison ID: " . $id);
 
-    $validator = Validator::make($request->all(), [
-        'status' => 'required|string|in:en_attente,prise_en_charge_ramassage,ramasse,en_transit,prise_en_charge_livraison,livre,annule',
-    ]);
-
-    if ($validator->fails()) {
-        Log::warning("Validation échouée pour mise à jour statut: " . json_encode($validator->errors()));
-        return response()->json([
-            'success' => false,
-            'message' => 'Erreur de validation',
-            'errors'  => $validator->errors(),
-        ], 422);
-    }
-
-    $validatedData = $validator->validated();
-
-    try {
-        DB::beginTransaction();
-
-        $livraison = $this->findLivraison($id);
-
-        if (!$livraison) {
-            Log::warning("Livraison introuvable pour mise à jour statut: " . $id);
-            return response()->json([
-                'success' => false,
-                'message' => 'Livraison introuvable',
-            ], 404);
-        }
-
-        $ancienStatus = $livraison->status;
-        $nouveauStatus = $validatedData['status'];
-
-        Log::info("Mise à jour du statut de {$ancienStatus} à {$nouveauStatus} pour la livraison " . $id);
-
-        // Mise à jour du statut
-        $livraison->update([
-            'status' => $nouveauStatus,
+        $validator = Validator::make($request->all(), [
+            'status' => 'required|string|in:en_attente,prise_en_charge_ramassage,ramasse,en_transit,prise_en_charge_livraison,livre,annule',
         ]);
 
-        // Si la livraison est marquée comme 'livre' et qu'elle ne l'était pas avant
-        // => Calculer les commissions pour les gestionnaires
-        $resultatCommission = null;
-        if ($nouveauStatus === 'livre' && $ancienStatus !== 'livre') {
-            $resultatCommission = $this->calculerCommissionsLivraison($livraison);
+        if ($validator->fails()) {
+            Log::warning("Validation échouée pour mise à jour statut: " . json_encode($validator->errors()));
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur de validation',
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
 
-            if ($resultatCommission['success']) {
-                Log::info("Commissions calculées avec succès pour la livraison {$id}", $resultatCommission['data']);
-            } else {
-                Log::warning("Échec du calcul des commissions pour la livraison {$id}: " . $resultatCommission['message']);
+        $validatedData = $validator->validated();
+
+        try {
+            DB::beginTransaction();
+
+            $livraison = $this->findLivraison($id);
+
+            if (!$livraison) {
+                Log::warning("Livraison introuvable pour mise à jour statut: " . $id);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Livraison introuvable',
+                ], 404);
             }
+
+            $ancienStatus = $livraison->status;
+            $nouveauStatus = $validatedData['status'];
+
+            Log::info("Mise à jour du statut de {$ancienStatus} à {$nouveauStatus} pour la livraison " . $id);
+
+            $livraison->update([
+                'status' => $nouveauStatus,
+            ]);
+
+            $resultatCommission = null;
+            if ($nouveauStatus === 'livre' && $ancienStatus !== 'livre') {
+                $resultatCommission = $this->calculerCommissionsLivraison($livraison);
+
+                if ($resultatCommission['success']) {
+                    Log::info("Commissions calculées avec succès pour la livraison {$id}", $resultatCommission['data']);
+                } else {
+                    Log::warning("Échec du calcul des commissions pour la livraison {$id}: " . $resultatCommission['message']);
+                }
+            }
+
+            if ($nouveauStatus === 'annule' && $ancienStatus === 'livre') {
+                GestionnaireGain::where('livraison_id', $livraison->id)->delete();
+                Log::info("Gains supprimés pour la livraison annulée {$id}");
+            }
+
+            DB::commit();
+
+            Log::info("Statut mis à jour avec succès pour la livraison " . $id);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Statut mis à jour avec succès',
+                'data' => [
+                    'livraison' => $livraison,
+                    'commission' => $resultatCommission
+                ]
+            ], 200);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error("Erreur lors de la mise à jour du statut pour la livraison {$id}: " . $e->getMessage());
+            Log::error("Trace: " . $e->getTraceAsString());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la mise à jour du statut',
+                'error' => $e->getMessage(),
+            ], 500);
         }
-
-        // Si la livraison est annulée, on peut éventuellement supprimer les commissions si elles avaient été calculées
-        if ($nouveauStatus === 'annule' && $ancienStatus === 'livre') {
-            // Supprimer les gains associés à cette livraison
-            GestionnaireGain::where('livraison_id', $livraison->id)->delete();
-            Log::info("Gains supprimés pour la livraison annulée {$id}");
-        }
-
-        DB::commit();
-
-        Log::info("Statut mis à jour avec succès pour la livraison " . $id);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Statut mis à jour avec succès',
-            'data' => [
-                'livraison' => $livraison,
-                'commission' => $resultatCommission
-            ]
-        ], 200);
-
-    } catch (\Exception $e) {
-        DB::rollBack();
-        Log::error("Erreur lors de la mise à jour du statut pour la livraison {$id}: " . $e->getMessage());
-        Log::error("Trace: " . $e->getTraceAsString());
-
-        return response()->json([
-            'success' => false,
-            'message' => 'Erreur lors de la mise à jour du statut',
-            'error' => $e->getMessage(),
-        ], 500);
     }
-}
 
     public function trackByColisLabel($colis_label): JsonResponse
     {
@@ -787,7 +999,6 @@ class LivraisonController extends Controller
 
             $data = $this->preparePrintData($livraison);
 
-            // Ajouter la taille pour le HTML
             $data['pageWidth'] = '100mm';
             $data['pageHeight'] = '150mm';
 
@@ -815,7 +1026,6 @@ class LivraisonController extends Controller
     private function saveBase64ToTempFile($base64Data, $prefix = 'img')
     {
         try {
-            // Extraire les données base64
             if (preg_match('/data:image\/(\w+);base64,/', $base64Data, $matches)) {
                 $type = $matches[1];
                 $data = substr($base64Data, strpos($base64Data, ',') + 1);
@@ -835,12 +1045,10 @@ class LivraisonController extends Controller
 
     private function ensureDataUri($imageData)
     {
-        // Si c'est déjà un data URI, le retourner
         if (strpos($imageData, 'data:image') === 0) {
             return $imageData;
         }
 
-        // Si c'est un fichier, le convertir en data URI
         if (file_exists($imageData)) {
             try {
                 $imageData = file_get_contents($imageData);
@@ -853,7 +1061,6 @@ class LivraisonController extends Controller
             }
         }
 
-        // Si c'est une URL, essayer de la télécharger
         if (filter_var($imageData, FILTER_VALIDATE_URL)) {
             try {
                 $imageData = file_get_contents($imageData);
@@ -871,7 +1078,6 @@ class LivraisonController extends Controller
     private function saveBase64ToTempFileDebug($base64Data, $prefix = 'img')
     {
         try {
-            // Extraire les données base64
             if (preg_match('/data:image\/(\w+);base64,/', $base64Data, $matches)) {
                 $type = $matches[1];
                 $data = substr($base64Data, strpos($base64Data, ',') + 1);
@@ -896,9 +1102,6 @@ class LivraisonController extends Controller
         return null;
     }
 
-    /**
-     * Méthode de debug pour voir ce qui est généré
-     */
     public function debugBordereau($id)
     {
         try {
@@ -910,7 +1113,6 @@ class LivraisonController extends Controller
 
             $data = $this->preparePrintData($livraison);
 
-            // Afficher les infos sur les images
             $debugInfo = [
                 'livraison_id' => $livraison->id,
                 'qrCode_exists' => isset($data['qrCode']),
@@ -919,7 +1121,6 @@ class LivraisonController extends Controller
                 'barcode_type' => isset($data['barcode']) ? substr($data['barcode'], 0, 50) . '...' : 'N/A',
             ];
 
-            // Générer un aperçu HTML
             $html = view('pdf.bordereau', $data)->render();
 
             return response()->json([
@@ -934,11 +1135,6 @@ class LivraisonController extends Controller
         }
     }
 
-
-
-    /**
-     * Générer et télécharger le PDF du bordereau
-     */
     /**
      * Générer et télécharger le PDF du bordereau (étiquette 10x15 cm)
      */
@@ -957,15 +1153,12 @@ class LivraisonController extends Controller
 
             $data = $this->preparePrintData($livraison);
 
-            // Chargement de la vue
             $pdf = Pdf::loadView('pdf.bordereau', $data);
 
-            // Configuration précise pour format 100mm × 150mm
-            $pdf->setPaper([0, 0, 283.464, 425.197], 'portrait'); // 100mm = 283.464pt, 150mm = 425.197pt @72dpi
+            $pdf->setPaper([0, 0, 283.464, 425.197], 'portrait');
 
-            // Options importantes pour le support UTF-8 et les caractères accentués/arabe
             $pdf->setOptions([
-                'defaultFont'             => 'DejaVuSans',           // Police qui supporte accents + arabe
+                'defaultFont'             => 'DejaVuSans',
                 'isHtml5ParserEnabled'    => true,
                 'isRemoteEnabled'         => true,
                 'dpi'                     => 96,
@@ -975,14 +1168,12 @@ class LivraisonController extends Controller
                 'margin-left'             => 0,
                 'isFontSubsettingEnabled' => true,
                 'defaultPaperSize'        => [0, 0, 283.464, 425.197],
-                'tempDir'                 => storage_path('app/temp'), // dossier temporaire
+                'tempDir'                 => storage_path('app/temp'),
             ]);
 
-            // Forcer explicitement l'encodage UTF-8
             $pdf->getDomPDF()->set_option('default_charset', 'UTF-8');
             $pdf->getDomPDF()->set_option('font_height_ratio', '1.0');
 
-            // Nom du fichier
             $fileName = 'bordereau_livraison_' . $livraison->id . '_' . now()->format('Ymd-His') . '.pdf';
 
             Log::info("PDF bordereau généré avec succès pour livraison #" . $livraison->id);
@@ -1003,16 +1194,12 @@ class LivraisonController extends Controller
     private function generateSimpleQRCode($livraison)
     {
         try {
-            // Données minimales pour le QR Code
             $data = urlencode("ID:{$livraison->id}|PIN:{$livraison->code_pin}");
             $qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=80x80&data={$data}&format=png&margin=0";
 
-            // Retourner directement l'URL - DomPDF peut la charger
             return $qrUrl;
         } catch (\Exception $e) {
             Log::warning("Erreur génération QR Code: " . $e->getMessage());
-
-            // Fallback: URL de base
             return "https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=livraison&format=png";
         }
     }
@@ -1030,8 +1217,6 @@ class LivraisonController extends Controller
 
         return 'data:image/svg+xml;base64,' . base64_encode($svg);
     }
-
-
 
     /**
      * Préparer les données pour l'impression
@@ -1051,7 +1236,6 @@ class LivraisonController extends Controller
             $colis = $demande->colis ?? null;
             $client = $demande->client->user ?? null;
 
-            // Récupérer le destinataire
             $destinataire = null;
 
             if ($demande->destinataire && $demande->destinataire->user) {
@@ -1071,7 +1255,6 @@ class LivraisonController extends Controller
             $livreurRamasseur = $livraison->livreurRamasseur->user ?? null;
             $livreurDistributeur = $livraison->livreurDistributeur->user ?? null;
 
-            // Nettoyer les caractères
             if ($client) {
                 $client->prenom = $this->cleanText($client->prenom ?? '');
                 $client->nom = $this->cleanText($client->nom ?? '');
@@ -1091,118 +1274,64 @@ class LivraisonController extends Controller
                 $demande->commune = $this->cleanText($demande->commune ?? '');
             }
 
-            // GÉNÉRATION DES IMAGES
             $qrCode = $this->generateSimpleQRCode($livraison);
             $barcodeValue = $colis->colis_label ?? 'COLIS-' . $livraison->id;
             $barcode = $this->generateSimpleBarcode($barcodeValue);
 
-            // EXTRAIRE LA WILAYA D'ARRIVÉE
             $wilayaNumber = '';
             $wilayaName = '';
 
-            // Table de correspondance (nom wilaya -> numéro)
             $wilayaMap = [
-                'Adrar' => '01',
-                'Chlef' => '02',
-                'Laghouat' => '03',
-                'Oum El Bouaghi' => '04',
-                'Batna' => '05',
-                'Béjaïa' => '06',
-                'Biskra' => '07',
-                'Béchar' => '08',
-                'Blida' => '09',
-                'Bouira' => '10',
-                'Tamanrasset' => '11',
-                'Tébessa' => '12',
-                'Tlemcen' => '13',
-                'Tiaret' => '14',
-                'Tizi Ouzou' => '15',
-                'Alger' => '16',
-                'Djelfa' => '17',
-                'Jijel' => '18',
-                'Sétif' => '19',
-                'Saïda' => '20',
-                'Skikda' => '21',
-                'Sidi Bel Abbès' => '22',
-                'Annaba' => '23',
-                'Guelma' => '24',
-                'Constantine' => '25',
-                'Médéa' => '26',
-                'Mostaganem' => '27',
-                'M\'Sila' => '28',
-                'Mascara' => '29',
-                'Ouargla' => '30',
-                'Oran' => '31',
-                'El Bayadh' => '32',
-                'Illizi' => '33',
-                'Bordj Bou Arréridj' => '34',
-                'Boumerdès' => '35',
-                'El Tarf' => '36',
-                'Tindouf' => '37',
-                'Tissemsilt' => '38',
-                'El Oued' => '39',
-                'Khenchela' => '40',
-                'Souk Ahras' => '41',
-                'Tipaza' => '42',
-                'Mila' => '43',
-                'Aïn Defla' => '44',
-                'Naâma' => '45',
-                'Aïn Témouchent' => '46',
-                'Ghardaïa' => '47',
-                'Relizane' => '48',
-                'Timimoun' => '49',
-                'Bordj Badji Mokhtar' => '50',
-                'Ouled Djellal' => '51',
-                'Béni Abbès' => '52',
-                'In Salah' => '53',
-                'In Guezzam' => '54',
-                'Touggourt' => '55',
-                'Djanet' => '56',
-                'El M\'Ghair' => '57',
-                'El Meniaa' => '58',
+                'Adrar' => '01', 'Chlef' => '02', 'Laghouat' => '03',
+                'Oum El Bouaghi' => '04', 'Batna' => '05', 'Béjaïa' => '06',
+                'Biskra' => '07', 'Béchar' => '08', 'Blida' => '09',
+                'Bouira' => '10', 'Tamanrasset' => '11', 'Tébessa' => '12',
+                'Tlemcen' => '13', 'Tiaret' => '14', 'Tizi Ouzou' => '15',
+                'Alger' => '16', 'Djelfa' => '17', 'Jijel' => '18',
+                'Sétif' => '19', 'Saïda' => '20', 'Skikda' => '21',
+                'Sidi Bel Abbès' => '22', 'Annaba' => '23', 'Guelma' => '24',
+                'Constantine' => '25', 'Médéa' => '26', 'Mostaganem' => '27',
+                'M\'Sila' => '28', 'Mascara' => '29', 'Ouargla' => '30',
+                'Oran' => '31', 'El Bayadh' => '32', 'Illizi' => '33',
+                'Bordj Bou Arréridj' => '34', 'Boumerdès' => '35',
+                'El Tarf' => '36', 'Tindouf' => '37', 'Tissemsilt' => '38',
+                'El Oued' => '39', 'Khenchela' => '40', 'Souk Ahras' => '41',
+                'Tipaza' => '42', 'Mila' => '43', 'Aïn Defla' => '44',
+                'Naâma' => '45', 'Aïn Témouchent' => '46', 'Ghardaïa' => '47',
+                'Relizane' => '48', 'Timimoun' => '49', 'Bordj Badji Mokhtar' => '50',
+                'Ouled Djellal' => '51', 'Béni Abbès' => '52', 'In Salah' => '53',
+                'In Guezzam' => '54', 'Touggourt' => '55', 'Djanet' => '56',
+                'El M\'Ghair' => '57', 'El Meniaa' => '58',
             ];
 
-            // Table inverse (numéro -> nom)
             $numeroMap = [];
             foreach ($wilayaMap as $nom => $num) {
                 $numeroMap[$num] = $nom;
             }
 
-            // Récupérer la valeur du champ wilaya
             $wilayaValue = trim($demande->wilaya ?? '');
 
             if (!empty($wilayaValue)) {
-                Log::info("LIVRAISON #{$livraison->id} - wilayaValue: " . $wilayaValue);
-
-                // CAS 1: C'est un numéro (ex: "42")
                 if (is_numeric($wilayaValue)) {
                     $numeroFormate = str_pad($wilayaValue, 2, '0', STR_PAD_LEFT);
                     $wilayaNumber = $numeroFormate;
                     $wilayaName = $numeroMap[$numeroFormate] ?? '';
-                    Log::info("CAS 1 - Numéro: {$wilayaNumber}, Nom: {$wilayaName}");
-                }
-                // CAS 2: C'est un nom (ex: "Boumerdès", "Alger")
-                else {
-                    // Chercher le nom exact (insensible à la casse)
+                } else {
                     $found = false;
                     foreach ($wilayaMap as $nom => $num) {
-                        // Comparaison insensible à la casse et aux accents
                         if (strcasecmp(trim($nom), trim($wilayaValue)) === 0) {
                             $wilayaName = $nom;
                             $wilayaNumber = $num;
                             $found = true;
-                            Log::info("CAS 2 - Correspondance exacte: {$nom} -> {$num}");
                             break;
                         }
                     }
 
-                    // Si pas trouvé, chercher partiellement
                     if (!$found) {
                         foreach ($wilayaMap as $nom => $num) {
                             if (stripos($wilayaValue, $nom) !== false || stripos($nom, $wilayaValue) !== false) {
                                 $wilayaName = $nom;
                                 $wilayaNumber = $num;
-                                Log::info("CAS 2 - Correspondance partielle: {$nom} -> {$num}");
                                 break;
                             }
                         }
@@ -1210,7 +1339,6 @@ class LivraisonController extends Controller
                 }
             }
 
-            // Date de création
             $printDate = $livraison->created_at
                 ? Carbon::parse($livraison->created_at)->locale('fr_FR')->isoFormat('DD/MM/YYYY')
                 : now()->locale('fr_FR')->isoFormat('DD/MM/YYYY');
@@ -1226,8 +1354,6 @@ class LivraisonController extends Controller
             ];
 
             $statusLabel = $statusLabels[$livraison->status] ?? str_replace('_', ' ', $livraison->status);
-
-            Log::info("RÉSULTAT FINAL #{$livraison->id} - wilayaNumber: {$wilayaNumber}, wilayaName: {$wilayaName}");
 
             return [
                 'livraison' => $livraison,
@@ -1251,7 +1377,6 @@ class LivraisonController extends Controller
         }
     }
 
-
     private function extractWilayaFromLivraison($livraison)
     {
         $demande = $livraison->demandeLivraison;
@@ -1259,102 +1384,47 @@ class LivraisonController extends Controller
         $wilayaNumber = '';
         $wilayaName = '';
 
-        // Table de correspondance complète des 58 wilayas (nom -> numéro)
         $wilayaMap = [
-            // Wilayas 1-48
-            'ADRAR' => '01',
-            'CHLEF' => '02',
-            'LAGHOUAT' => '03',
-            'OUM EL BOUAGHI' => '04',
-            'BATNA' => '05',
-            'BEJAIA' => '06',
-            'BISKRA' => '07',
-            'BECHAR' => '08',
-            'BLIDA' => '09',
-            'BOUIRA' => '10',
-            'TAMANRASSET' => '11',
-            'TEBESSA' => '12',
-            'TLEMCEN' => '13',
-            'TIARET' => '14',
-            'TIZI OUZOU' => '15',
-            'ALGER' => '16',
-            'DJELFA' => '17',
-            'JIJEL' => '18',
-            'SETIF' => '19',
-            'SAIDA' => '20',
-            'SKIKDA' => '21',
-            'SIDI BEL ABBES' => '22',
-            'ANNABA' => '23',
-            'GUELMA' => '24',
-            'CONSTANTINE' => '25',
-            'MEDEA' => '26',
-            'MOSTAGANEM' => '27',
-            'M\'SILA' => '28',
-            'MSILA' => '28', // Variante sans apostrophe
-            'MASCARA' => '29',
-            'OUARGLA' => '30',
-            'ORAN' => '31',
-            'EL BAYADH' => '32',
-            'ILLIZI' => '33',
-            'BORDJ BOU ARRERIDJ' => '34',
-            'BOUMERDES' => '35',
-            'EL TARF' => '36',
-            'TINDOUF' => '37',
-            'TISSEMSILT' => '38',
-            'EL OUED' => '39',
-            'KHENCHELA' => '40',
-            'SOUK AHRAS' => '41',
-            'TIPAZA' => '42',
-            'MILA' => '43',
-            'AIN DEFLA' => '44',
-            'NAAMA' => '45',
-            'AIN TEMOUCHENT' => '46',
-            'GHARDAIA' => '47',
-            'RELIZANE' => '48',
-
-            // Nouvelles wilayas 49-58
-            'TIMIMOUN' => '49',
-            'BORDJ BADJI MOKHTAR' => '50',
-            'OULED DJELLAL' => '51',
-            'BENI ABBES' => '52',
-            'IN SALAH' => '53',
-            'IN GUEZZAM' => '54',
-            'TOUGGOURT' => '55',
-            'DJANET' => '56',
-            'EL M\'GHAIR' => '57',
-            'EL MENIAA' => '58',
-            'EL MGHAIR' => '57', // Variante sans apostrophe
+            'ADRAR' => '01', 'CHLEF' => '02', 'LAGHOUAT' => '03',
+            'OUM EL BOUAGHI' => '04', 'BATNA' => '05', 'BEJAIA' => '06',
+            'BISKRA' => '07', 'BECHAR' => '08', 'BLIDA' => '09',
+            'BOUIRA' => '10', 'TAMANRASSET' => '11', 'TEBESSA' => '12',
+            'TLEMCEN' => '13', 'TIARET' => '14', 'TIZI OUZOU' => '15',
+            'ALGER' => '16', 'DJELFA' => '17', 'JIJEL' => '18',
+            'SETIF' => '19', 'SAIDA' => '20', 'SKIKDA' => '21',
+            'SIDI BEL ABBES' => '22', 'ANNABA' => '23', 'GUELMA' => '24',
+            'CONSTANTINE' => '25', 'MEDEA' => '26', 'MOSTAGANEM' => '27',
+            'M\'SILA' => '28', 'MSILA' => '28', 'MASCARA' => '29',
+            'OUARGLA' => '30', 'ORAN' => '31', 'EL BAYADH' => '32',
+            'ILLIZI' => '33', 'BORDJ BOU ARRERIDJ' => '34', 'BOUMERDES' => '35',
+            'EL TARF' => '36', 'TINDOUF' => '37', 'TISSEMSILT' => '38',
+            'EL OUED' => '39', 'KHENCHELA' => '40', 'SOUK AHRAS' => '41',
+            'TIPAZA' => '42', 'MILA' => '43', 'AIN DEFLA' => '44',
+            'NAAMA' => '45', 'AIN TEMOUCHENT' => '46', 'GHARDAIA' => '47',
+            'RELIZANE' => '48', 'TIMIMOUN' => '49', 'BORDJ BADJI MOKHTAR' => '50',
+            'OULED DJELLAL' => '51', 'BENI ABBES' => '52', 'IN SALAH' => '53',
+            'IN GUEZZAM' => '54', 'TOUGGOURT' => '55', 'DJANET' => '56',
+            'EL M\'GHAIR' => '57', 'EL MGHAIR' => '57', 'EL MENIAA' => '58',
         ];
 
-        // Cas spéciaux pour les noms composés
         $specialCases = [
-            'OUM EL BOUAGHI' => '04',
-            'SIDI BEL ABBES' => '22',
-            'BORDJ BOU ARRERIDJ' => '34',
-            'BORDJ BADJI MOKHTAR' => '50',
-            'OULED DJELLAL' => '51',
-            'BENI ABBES' => '52',
-            'IN SALAH' => '53',
-            'IN GUEZZAM' => '54',
-            'EL M\'GHAIR' => '57',
-            'EL MGHAIR' => '57',
-            'EL MENIAA' => '58',
+            'OUM EL BOUAGHI' => '04', 'SIDI BEL ABBES' => '22',
+            'BORDJ BOU ARRERIDJ' => '34', 'BORDJ BADJI MOKHTAR' => '50',
+            'OULED DJELLAL' => '51', 'BENI ABBES' => '52', 'IN SALAH' => '53',
+            'IN GUEZZAM' => '54', 'EL M\'GHAIR' => '57', 'EL MGHAIR' => '57', 'EL MENIAA' => '58',
         ];
 
-        // Fonction pour chercher une wilaya dans un texte
         $findWilayaInText = function ($text) use ($wilayaMap, $specialCases) {
             if (empty($text)) return null;
 
             $textUpper = strtoupper($text);
 
-            // Chercher les cas spéciaux d'abord
             foreach ($specialCases as $nom => $num) {
                 if (strpos($textUpper, $nom) !== false) {
                     return ['num' => $num, 'nom' => $nom];
                 }
             }
 
-            // Recherche standard
             foreach ($wilayaMap as $nom => $num) {
                 if (strpos($textUpper, $nom) !== false) {
                     return ['num' => $num, 'nom' => $nom];
@@ -1364,7 +1434,6 @@ class LivraisonController extends Controller
             return null;
         };
 
-        // 1. Chercher d'abord dans le champ wilaya de la demande
         $wilayaText = trim($demande->wilaya ?? '');
         if (!empty($wilayaText)) {
             $result = $findWilayaInText($wilayaText);
@@ -1374,7 +1443,6 @@ class LivraisonController extends Controller
             }
         }
 
-        // 2. Si pas trouvé, chercher dans l'adresse de livraison
         if (empty($wilayaNumber) && !empty($adresseLivraison)) {
             $result = $findWilayaInText($adresseLivraison);
             if ($result) {
@@ -1382,9 +1450,6 @@ class LivraisonController extends Controller
                 $wilayaName = $result['nom'];
             }
         }
-
-        // 3. Fallback : ne rien mettre si non trouvé
-        // (pas de fallback sur Alger)
 
         return [
             'number' => $wilayaNumber,
@@ -1418,26 +1483,19 @@ class LivraisonController extends Controller
             return '';
         }
 
-        // 1. Décoder TOUTES les entités HTML (c'est la clé !)
         $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
-        // 2. Remplacer les caractères problématiques spécifiques
         $text = str_replace(
             ['&comma;', '&#44;', '&amp;', '&quot;', '&lt;', '&gt;', '&nbsp;'],
             [',', ',', '&', '"', '<', '>', ' '],
             $text
         );
 
-        // 3. Pour PDF, garder les accents et caractères spéciaux INTACTS
-        // Ne pas convertir en entités HTML !
-
-        // 4. Juste trimmer et retourner
         return trim($text);
     }
 
     private function cleanAllTexts($data)
     {
-        // Nettoyer les adresses
         if (isset($data['demande'])) {
             $data['demande']->addresse_depot = $this->cleanText($data['demande']->addresse_depot ?? '');
             $data['demande']->addresse_delivery = $this->cleanText($data['demande']->addresse_delivery ?? '');
@@ -1446,16 +1504,13 @@ class LivraisonController extends Controller
         return $data;
     }
 
-
     private function generateSimpleBarcodeImage($value)
     {
         try {
-            // Si GD est disponible, créer une image simple
             if (function_exists('imagecreatetruecolor')) {
                 return $this->createBarcodeWithGD($value);
             }
 
-            // Sinon, créer un SVG
             return $this->createBarcodeSVG($value);
         } catch (\Exception $e) {
             Log::warning("Erreur génération code-barres: " . $e->getMessage());
@@ -1478,7 +1533,6 @@ class LivraisonController extends Controller
         return 'data:image/svg+xml;base64,' . base64_encode($svg);
     }
 
-
     private function createBarcodeWithGD($value)
     {
         $width = 200;
@@ -1490,7 +1544,6 @@ class LivraisonController extends Controller
 
         imagefill($image, 0, 0, $white);
 
-        // Dessiner un motif simple de barres
         $x = 10;
         for ($i = 0; $i < strlen($value); $i++) {
             $charCode = ord($value[$i]);
@@ -1500,10 +1553,8 @@ class LivraisonController extends Controller
             $x += 5;
         }
 
-        // Ajouter le texte
         imagestring($image, 2, 50, $height - 20, $value, $black);
 
-        // Capturer l'output
         ob_start();
         imagepng($image);
         $imageData = ob_get_clean();
@@ -1512,9 +1563,6 @@ class LivraisonController extends Controller
         return 'data:image/png;base64,' . base64_encode($imageData);
     }
 
-    /**
-     * Générer un QR Code en base64
-     */
     private function generateQRCode(string $data): string
     {
         try {
@@ -1542,15 +1590,11 @@ class LivraisonController extends Controller
             Log::warning('Erreur génération QR Code local: ' . $e->getMessage());
         }
 
-        // Fallback: utiliser un service en ligne
         Log::info("Utilisation du service en ligne pour le QR Code");
         $encodedData = urlencode($data);
         return "https://api.qrserver.com/v1/create-qr-code/?size=90x90&data={$encodedData}&format=png&margin=1";
     }
 
-    /**
-     * Générer un code-barres en base64
-     */
     private function generateBarcode(string $value): string
     {
         try {
@@ -1577,26 +1621,17 @@ class LivraisonController extends Controller
         return $this->generateSimpleBarcode($value);
     }
 
-    /**
-     * Générer un code-barres simplifié (fallback)
-     */
     private function generateSimpleBarcode($value)
     {
         try {
-            // Utiliser un service de code-barres en ligne
             $encodedValue = urlencode($value);
             return "https://barcode.tec-it.com/barcode.ashx?data={$encodedValue}&code=Code128&dpi=96&dataseparator=";
         } catch (\Exception $e) {
             Log::warning("Erreur génération code-barres: " . $e->getMessage());
-
-            // Fallback: URL de base
             return "https://barcode.tec-it.com/barcode.ashx?data=123456&code=Code128";
         }
     }
 
-    /**
-     * Méthode helper pour trouver une livraison par ID (UUID ou numérique)
-     */
     private function findLivraison($id)
     {
         if (Str::isUuid($id)) {
@@ -1605,8 +1640,6 @@ class LivraisonController extends Controller
 
         return Livraison::find($id);
     }
-
-    ################__NOUVELLES FONCTIONS__#####################
 
     /**
      * Récupérer les livraisons en attente.
@@ -1736,14 +1769,12 @@ class LivraisonController extends Controller
         Log::info("Récupération des statistiques générales");
 
         try {
-            // Totaux
             $totalLivraisons = Livraison::count();
             $totalEnAttente = Livraison::where('status', 'en_attente')->count();
             $totalEnCours = Livraison::whereNotIn('status', ['en_attente', 'livre', 'annule'])->count();
             $totalTerminees = Livraison::where('status', 'livre')->count();
             $totalAnnulees = Livraison::where('status', 'annule')->count();
 
-            // Par statut détaillé
             $parStatut = [
                 'en_attente' => $totalEnAttente,
                 'prise_en_charge_ramassage' => Livraison::where('status', 'prise_en_charge_ramassage')->count(),
@@ -1754,11 +1785,9 @@ class LivraisonController extends Controller
                 'annule' => $totalAnnulees,
             ];
 
-            // Évolution mensuelle (derniers 6 mois)
             $evolution = [];
             for ($i = 5; $i >= 0; $i--) {
                 $date = Carbon::now()->subMonths($i);
-                $month = $date->format('Y-m');
                 $monthLabel = $date->locale('fr_FR')->isoFormat('MMM YYYY');
 
                 $evolution[$monthLabel] = [
@@ -1772,12 +1801,10 @@ class LivraisonController extends Controller
                 ];
             }
 
-            // Taux de réussite
             $tauxReussite = $totalLivraisons > 0
                 ? round(($totalTerminees / $totalLivraisons) * 100, 2)
                 : 0;
 
-            // Taux d'annulation
             $tauxAnnulation = $totalLivraisons > 0
                 ? round(($totalAnnulees / $totalLivraisons) * 100, 2)
                 : 0;
@@ -1823,7 +1850,6 @@ class LivraisonController extends Controller
      */
     public function exportExcel(Request $request)
     {
-        // Vérifier si admin
         if ($request->user()->role !== 'admin') {
             return response()->json([
                 'success' => false,
@@ -1832,7 +1858,6 @@ class LivraisonController extends Controller
         }
 
         try {
-            // Récupérer les paramètres de filtrage
             $search = $request->query('search', '');
             $status = $request->query('status', '');
             $startDate = $request->query('startDate', '');
@@ -1847,22 +1872,20 @@ class LivraisonController extends Controller
                 'endDate' => $endDate
             ]);
 
-            // Si format PDF, utiliser la méthode existante
             if ($format === 'pdf') {
                 return $this->exportPDF($request);
             }
 
-            // Vérifier le nombre de résultats
             $countQuery = Livraison::query()
                 ->when($search, function ($q) use ($search) {
                     $q->where(function ($query) use ($search) {
-                        $query->where('code_pin', 'like', '%' . $this->search . '%')
-                            ->orWhereHas('client.user', function ($q) {
-                                $q->where('nom', 'like', '%' . $this->search . '%')
-                                    ->orWhere('prenom', 'like', '%' . $this->search . '%');
+                        $query->where('code_pin', 'like', '%' . $search . '%')
+                            ->orWhereHas('client.user', function ($q) use ($search) {
+                                $q->where('nom', 'like', '%' . $search . '%')
+                                    ->orWhere('prenom', 'like', '%' . $search . '%');
                             })
-                            ->orWhereHas('demandeLivraison.colis', function ($q) {
-                                $q->where('colis_label', 'like', '%' . $this->search . '%');
+                            ->orWhereHas('demandeLivraison.colis', function ($q) use ($search) {
+                                $q->where('colis_label', 'like', '%' . $search . '%');
                             });
                     });
                 })
@@ -1878,25 +1901,20 @@ class LivraisonController extends Controller
 
             $count = $countQuery->count();
 
-            // Limiter à 10,000 lignes maximum
             if ($count > 10000) {
                 Log::warning('Trop de livraisons pour l\'export Excel: ' . $count);
 
                 return response()->json([
                     'success' => false,
                     'message' => 'Trop de données à exporter (' . $count . ' livraisons). ' .
-                        'Veuillez appliquer des filtres plus restrictifs ou ' .
-                        'contacter l\'administrateur système.',
+                        'Veuillez appliquer des filtres plus restrictifs.',
                 ], 400);
             }
 
-            // Générer un nom de fichier unique
             $filename = 'livraisons-export-' . Carbon::now()->format('Y-m-d-H-i-s') . '.' . $format;
 
-            // Créer l'instance d'export avec les filtres
             $export = new LivraisonsExport($search, $status, $startDate, $endDate);
 
-            // Exporter selon le format demandé
             switch ($format) {
                 case 'csv':
                     return Excel::download($export, $filename, \Maatwebsite\Excel\Excel::CSV, [
@@ -1909,15 +1927,11 @@ class LivraisonController extends Controller
             }
         } catch (\Exception $e) {
             Log::error('Erreur exportExcel livraisons: ' . $e->getMessage());
-            Log::error('Stack trace: ' . $e->getTraceAsString());
 
-            // Message d'erreur adapté
             if (strpos($e->getMessage(), 'memory') !== false) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Erreur de mémoire lors de l\'export. ' .
-                        'Veuillez appliquer des filtres plus restrictifs ' .
-                        'ou contacter l\'administrateur système.',
+                    'message' => 'Erreur de mémoire lors de l\'export. Veuillez appliquer des filtres plus restrictifs.',
                 ], 500);
             }
 
@@ -1933,7 +1947,6 @@ class LivraisonController extends Controller
      */
     public function exportPDF(Request $request)
     {
-        // Vérifier si admin
         if ($request->user()->role !== 'admin') {
             return response()->json([
                 'success' => false,
@@ -1942,7 +1955,6 @@ class LivraisonController extends Controller
         }
 
         try {
-            // Récupérer les paramètres de filtrage
             $search = $request->query('search', '');
             $status = $request->query('status', '');
             $startDate = $request->query('startDate', '');
@@ -1955,7 +1967,6 @@ class LivraisonController extends Controller
                 'endDate' => $endDate
             ]);
 
-            // Récupérer les livraisons avec filtres
             $query = Livraison::query()
                 ->with([
                     'client.user',
@@ -1997,7 +2008,6 @@ class LivraisonController extends Controller
 
             Log::info('Nombre de livraisons trouvées pour PDF:', ['count' => $livraisons->count()]);
 
-            // Calculer les statistiques
             $stats = [
                 'total' => $livraisons->count(),
                 'en_attente' => $livraisons->where('status', 'en_attente')->count(),
@@ -2006,7 +2016,6 @@ class LivraisonController extends Controller
                 'annule' => $livraisons->where('status', 'annule')->count(),
             ];
 
-            // Traduire les statuts
             $statusLabels = [
                 'en_attente' => 'En attente',
                 'prise_en_charge_ramassage' => 'Prise en charge ramassage',
@@ -2019,7 +2028,6 @@ class LivraisonController extends Controller
 
             $statusFilterLabel = $status ? ($statusLabels[$status] ?? $status) : 'Tous';
 
-            // Préparer les données pour la vue
             $data = [
                 'livraisons' => $livraisons,
                 'stats' => $stats,
@@ -2032,13 +2040,10 @@ class LivraisonController extends Controller
                 'statusLabels' => $statusLabels,
             ];
 
-            // Générer le nom de fichier
             $filename = 'livraisons-export-' . Carbon::now()->format('Y-m-d-H-i-s') . '.pdf';
 
-            // Générer le PDF
             $pdf = PDF::loadView('pdf.livraisons', $data);
 
-            // Options PDF
             $pdf->setPaper('A4', 'landscape');
             $pdf->setOptions([
                 'defaultFont' => 'Arial',
@@ -2047,158 +2052,143 @@ class LivraisonController extends Controller
                 'dpi' => 150,
             ]);
 
-            Log::info('PDF livraisons généré avec succès, téléchargement...');
+            Log::info('PDF livraisons généré avec succès');
 
-            // Retourner le PDF pour téléchargement
             return $pdf->download($filename);
         } catch (\Exception $e) {
             Log::error('Erreur lors de la génération du PDF des livraisons: ' . $e->getMessage());
-            Log::error('Trace:', $e->getTrace());
 
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors de la génération du PDF: ' . $e->getMessage(),
-                'error' => env('APP_DEBUG') ? $e->getTraceAsString() : null,
             ], 500);
         }
     }
 
     private function calculerCommissionsLivraison(Livraison $livraison): array
-{
-    try {
-        $demande = $livraison->demandeLivraison;
+    {
+        try {
+            $demande = $livraison->demandeLivraison;
 
-        if (!$demande) {
+            if (!$demande) {
+                return [
+                    'success' => false,
+                    'message' => 'Demande de livraison non trouvée'
+                ];
+            }
+
+            $prixLivraison = (float) ($demande->prix ?? 0);
+
+            if ($prixLivraison <= 0) {
+                return [
+                    'success' => false,
+                    'message' => 'Le prix de la livraison est invalide ou nul'
+                ];
+            }
+
+            $pourcentageDepart = CommissionConfig::getValue('commission_depart_default') ?? 25;
+            $pourcentageArrivee = CommissionConfig::getValue('commission_arrivee_default') ?? 25;
+
+            $montantDepart = round($prixLivraison * ($pourcentageDepart / 100), 2);
+            $montantArrivee = round($prixLivraison * ($pourcentageArrivee / 100), 2);
+            $montantAdmin = $prixLivraison - $montantDepart - $montantArrivee;
+
+            $gestionnaireDepart = $this->getGestionnaireByWilaya($demande->wilaya_depot);
+            $gestionnaireArrivee = $this->getGestionnaireByWilaya($demande->wilaya);
+
+            $gainsEnregistres = [];
+
+            if ($gestionnaireDepart && $montantDepart > 0) {
+                $gainDepart = GestionnaireGain::create([
+                    'gestionnaire_id' => $gestionnaireDepart->id,
+                    'livraison_id' => $livraison->id,
+                    'wilaya_type' => 'depart',
+                    'montant_commission' => $montantDepart,
+                    'pourcentage_applique' => $pourcentageDepart,
+                    'date_calcul' => now(),
+                    'status' => 'en_attente'
+                ]);
+                $gainsEnregistres['depart'] = $gainDepart;
+            }
+
+            if ($gestionnaireArrivee && $montantArrivee > 0) {
+                $gainArrivee = GestionnaireGain::create([
+                    'gestionnaire_id' => $gestionnaireArrivee->id,
+                    'livraison_id' => $livraison->id,
+                    'wilaya_type' => 'arrivee',
+                    'montant_commission' => $montantArrivee,
+                    'pourcentage_applique' => $pourcentageArrivee,
+                    'date_calcul' => now(),
+                    'status' => 'en_attente'
+                ]);
+                $gainsEnregistres['arrivee'] = $gainArrivee;
+            }
+
+            return [
+                'success' => true,
+                'data' => [
+                    'prix_livraison' => $prixLivraison,
+                    'pourcentage_depart' => $pourcentageDepart,
+                    'montant_depart' => $montantDepart,
+                    'gestionnaire_depart' => $gestionnaireDepart?->user?->nom . ' ' . $gestionnaireDepart?->user?->prenom,
+                    'pourcentage_arrivee' => $pourcentageArrivee,
+                    'montant_arrivee' => $montantArrivee,
+                    'gestionnaire_arrivee' => $gestionnaireArrivee?->user?->nom . ' ' . $gestionnaireArrivee?->user?->prenom,
+                    'montant_admin' => $montantAdmin,
+                    'gains_enregistres' => $gainsEnregistres
+                ]
+            ];
+        } catch (\Exception $e) {
+            Log::error('Erreur calcul commissions: ' . $e->getMessage());
             return [
                 'success' => false,
-                'message' => 'Demande de livraison non trouvée'
+                'message' => 'Erreur lors du calcul des commissions: ' . $e->getMessage()
             ];
         }
+    }
 
-        $prixLivraison = (float) ($demande->prix ?? 0);
-
-        if ($prixLivraison <= 0) {
-            return [
-                'success' => false,
-                'message' => 'Le prix de la livraison est invalide ou nul'
-            ];
+    private function getGestionnaireByWilaya($wilayaId)
+    {
+        if (!$wilayaId) {
+            return null;
         }
 
-        // Récupérer les pourcentages de commission depuis la configuration
-        $pourcentageDepart = CommissionConfig::getValue('commission_depart_default') ?? 25;
-        $pourcentageArrivee = CommissionConfig::getValue('commission_arrivee_default') ?? 25;
-
-        // Calculer les montants
-        $montantDepart = round($prixLivraison * ($pourcentageDepart / 100), 2);
-        $montantArrivee = round($prixLivraison * ($pourcentageArrivee / 100), 2);
-        $montantAdmin = $prixLivraison - $montantDepart - $montantArrivee;
-
-        // Récupérer les gestionnaires
-        $gestionnaireDepart = $this->getGestionnaireByWilaya($demande->wilaya_depot);
-        $gestionnaireArrivee = $this->getGestionnaireByWilaya($demande->wilaya);
-
-        $gainsEnregistres = [];
-
-        // Enregistrer le gain pour la wilaya de départ
-        if ($gestionnaireDepart && $montantDepart > 0) {
-            $gainDepart = GestionnaireGain::create([
-                'gestionnaire_id' => $gestionnaireDepart->id,
-                'livraison_id' => $livraison->id,
-                'wilaya_type' => 'depart',
-                'montant_commission' => $montantDepart,
-                'pourcentage_applique' => $pourcentageDepart,
-                'date_calcul' => now(),
-                'status' => 'en_attente'  // ✅ CORRIGÉ: 'calcule' → 'en_attente'
-            ]);
-            $gainsEnregistres['depart'] = $gainDepart;
-        }
-
-        // Enregistrer le gain pour la wilaya d'arrivée
-        if ($gestionnaireArrivee && $montantArrivee > 0) {
-            $gainArrivee = GestionnaireGain::create([
-                'gestionnaire_id' => $gestionnaireArrivee->id,
-                'livraison_id' => $livraison->id,
-                'wilaya_type' => 'arrivee',
-                'montant_commission' => $montantArrivee,
-                'pourcentage_applique' => $pourcentageArrivee,
-                'date_calcul' => now(),
-                'status' => 'en_attente'  // ✅ CORRIGÉ: 'calcule' → 'en_attente'
-            ]);
-            $gainsEnregistres['arrivee'] = $gainArrivee;
-        }
-
-        return [
-            'success' => true,
-            'data' => [
-                'prix_livraison' => $prixLivraison,
-                'pourcentage_depart' => $pourcentageDepart,
-                'montant_depart' => $montantDepart,
-                'gestionnaire_depart' => $gestionnaireDepart?->user?->nom . ' ' . $gestionnaireDepart?->user?->prenom,
-                'pourcentage_arrivee' => $pourcentageArrivee,
-                'montant_arrivee' => $montantArrivee,
-                'gestionnaire_arrivee' => $gestionnaireArrivee?->user?->nom . ' ' . $gestionnaireArrivee?->user?->prenom,
-                'montant_admin' => $montantAdmin,
-                'gains_enregistres' => $gainsEnregistres
-            ]
+        $wilayaMapping = [
+            'Adrar' => '01', 'Chlef' => '02', 'Laghouat' => '03',
+            'Oum El Bouaghi' => '04', 'Batna' => '05', 'Béjaïa' => '06',
+            'Biskra' => '07', 'Béchar' => '08', 'Blida' => '09',
+            'Bouira' => '10', 'Tamanrasset' => '11', 'Tébessa' => '12',
+            'Tlemcen' => '13', 'Tiaret' => '14', 'Tizi Ouzou' => '15',
+            'Alger' => '16', 'Djelfa' => '17', 'Jijel' => '18',
+            'Sétif' => '19', 'Saïda' => '20', 'Skikda' => '21',
+            'Sidi Bel Abbès' => '22', 'Annaba' => '23', 'Guelma' => '24',
+            'Constantine' => '25', 'Médéa' => '26', 'Mostaganem' => '27',
+            "M'Sila" => '28', 'Mascara' => '29', 'Ouargla' => '30',
+            'Oran' => '31', 'El Bayadh' => '32', 'Illizi' => '33',
+            'Bordj Bou Arréridj' => '34', 'Boumerdès' => '35',
+            'El Tarf' => '36', 'Tindouf' => '37', 'Tissemsilt' => '38',
+            'El Oued' => '39', 'Khenchela' => '40', 'Souk Ahras' => '41',
+            'Tipaza' => '42', 'Mila' => '43', 'Aïn Defla' => '44',
+            'Naâma' => '45', 'Aïn Témouchent' => '46', 'Ghardaïa' => '47',
+            'Relizane' => '48', 'Timimoun' => '49', 'Bordj Badji Mokhtar' => '50',
+            'Ouled Djellal' => '51', 'Béni Abbès' => '52', 'In Salah' => '53',
+            'In Guezzam' => '54', 'Touggourt' => '55', 'Djanet' => '56',
+            "El M'Ghair" => '57', 'El Meniaa' => '58'
         ];
 
-    } catch (\Exception $e) {
-        Log::error('Erreur calcul commissions: ' . $e->getMessage());
-        return [
-            'success' => false,
-            'message' => 'Erreur lors du calcul des commissions: ' . $e->getMessage()
-        ];
+        $wilayaId = trim($wilayaId);
+
+        if (isset($wilayaMapping[$wilayaId])) {
+            $wilayaId = $wilayaMapping[$wilayaId];
+        } elseif (is_numeric($wilayaId)) {
+            $wilayaId = str_pad($wilayaId, 2, '0', STR_PAD_LEFT);
+        }
+
+        Log::info("Recherche gestionnaire pour wilaya: " . $wilayaId);
+
+        return Gestionnaire::where('wilaya_id', $wilayaId)
+            ->where('status', 'active')
+            ->with('user')
+            ->first();
     }
-}
-
-private function getGestionnaireByWilaya($wilayaId)
-{
-    if (!$wilayaId) {
-        return null;
-    }
-
-    // Mapping des noms de wilayas vers leurs codes
-    $wilayaMapping = [
-        'Adrar' => '01', 'Chlef' => '02', 'Laghouat' => '03',
-        'Oum El Bouaghi' => '04', 'Batna' => '05', 'Béjaïa' => '06',
-        'Biskra' => '07', 'Béchar' => '08', 'Blida' => '09',
-        'Bouira' => '10', 'Tamanrasset' => '11', 'Tébessa' => '12',
-        'Tlemcen' => '13', 'Tiaret' => '14', 'Tizi Ouzou' => '15',
-        'Alger' => '16', 'Djelfa' => '17', 'Jijel' => '18',
-        'Sétif' => '19', 'Saïda' => '20', 'Skikda' => '21',
-        'Sidi Bel Abbès' => '22', 'Annaba' => '23', 'Guelma' => '24',
-        'Constantine' => '25', 'Médéa' => '26', 'Mostaganem' => '27',
-        "M'Sila" => '28', 'Mascara' => '29', 'Ouargla' => '30',
-        'Oran' => '31', 'El Bayadh' => '32', 'Illizi' => '33',
-        'Bordj Bou Arréridj' => '34', 'Boumerdès' => '35',
-        'El Tarf' => '36', 'Tindouf' => '37', 'Tissemsilt' => '38',
-        'El Oued' => '39', 'Khenchela' => '40', 'Souk Ahras' => '41',
-        'Tipaza' => '42', 'Mila' => '43', 'Aïn Defla' => '44',
-        'Naâma' => '45', 'Aïn Témouchent' => '46', 'Ghardaïa' => '47',
-        'Relizane' => '48', 'Timimoun' => '49', 'Bordj Badji Mokhtar' => '50',
-        'Ouled Djellal' => '51', 'Béni Abbès' => '52', 'In Salah' => '53',
-        'In Guezzam' => '54', 'Touggourt' => '55', 'Djanet' => '56',
-        "El M'Ghair" => '57', 'El Meniaa' => '58'
-    ];
-
-    // Nettoyer la valeur (enlever les espaces)
-    $wilayaId = trim($wilayaId);
-
-    // Si c'est un nom de wilaya (ex: "Alger"), le convertir en code
-    if (isset($wilayaMapping[$wilayaId])) {
-        $wilayaId = $wilayaMapping[$wilayaId];
-    }
-    // Sinon, si c'est un nombre, le formater sur 2 chiffres
-    elseif (is_numeric($wilayaId)) {
-        $wilayaId = str_pad($wilayaId, 2, '0', STR_PAD_LEFT);
-    }
-
-    // Log pour déboguer
-    Log::info("Recherche gestionnaire pour wilaya: " . $wilayaId);
-
-    return Gestionnaire::where('wilaya_id', $wilayaId)
-        ->where('status', 'active')
-        ->with('user')
-        ->first();
-}
 }

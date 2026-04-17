@@ -149,6 +149,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::get('/dashboard/charts', [DashboardController::class, 'charts']);
 
+        // ======== LIVREUR ASSIGNATIONS ========
         Route::prefix('livreur-assignations')->group(function () {
             Route::get('/', [App\Http\Controllers\Admin\LivreurAssignationController::class, 'index']);
             Route::post('/', [App\Http\Controllers\Admin\LivreurAssignationController::class, 'store']);
@@ -159,8 +160,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/{id}/terminer', [App\Http\Controllers\Admin\LivreurAssignationController::class, 'terminer']);
         });
 
-        
-
+        // ======== HUBS ========
         Route::prefix('hubs')->group(function () {
             Route::get('/', [App\Http\Controllers\Admin\HubController::class, 'index']);
             Route::post('/', [App\Http\Controllers\Admin\HubController::class, 'store']);
@@ -169,28 +169,54 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('/{id}', [App\Http\Controllers\Admin\HubController::class, 'destroy']);
         });
 
+        // ======== HISTORIQUE ========
         Route::prefix('historique')->group(function () {
             Route::get('/gains', [App\Http\Controllers\Admin\ComptabiliteController::class, 'historiqueGains']);
             Route::delete('/gains/{gainId}', [App\Http\Controllers\Admin\ComptabiliteController::class, 'supprimerGain']);
         });
 
-        // ======== LIVRAISONS ========
-        Route::post('livraisons', [AdminLivraisonController::class, 'store']);
-        Route::get('livraisons', [AdminLivraisonController::class, 'index']);
-        Route::get('livraisons/{id}', [AdminLivraisonController::class, 'show']);
-        Route::put('livraisons/{id}', [AdminLivraisonController::class, 'update']);
-        Route::delete('livraisons/{id}', [AdminLivraisonController::class, 'destroy']);
-        Route::get('livraisons/statistics', [AdminLivraisonController::class, 'statistics']);
-        Route::get('livraisons/search', [AdminLivraisonController::class, 'search']);
-        Route::patch('livraisons/{id}/assign-livreur', [AdminLivraisonController::class, 'assignLivreur']);
-        Route::patch('livraisons/{id}/status', [AdminLivraisonController::class, 'updateStatus']);
-        Route::get('livraisons/stats/general', [AdminLivraisonController::class, 'statistiquesGenerales']);
-        Route::get('livraisons/en-attente', [AdminLivraisonController::class, 'livraisonsEnAttente']);
-        Route::get('livraisons/terminees', [AdminLivraisonController::class, 'livraisonsTerminees']);
-        Route::get('livraisons/annulees', [AdminLivraisonController::class, 'livraisonsAnnulees']);
-        Route::get('livraisons/en-cours', [AdminLivraisonController::class, 'livraisonsEnCours']);
-        Route::get('livraisons/getByClient/{id}', [AdminLivraisonController::class, 'getByClient']);
-        Route::get('livraisons/getByLivreur/{id}', [AdminLivraisonController::class, 'getByLivreur']);
+        // ======== LIVRAISONS (ADMIN) ========
+        Route::prefix('livraisons')->group(function () {
+            // Routes CRUD de base
+            Route::get('/', [AdminLivraisonController::class, 'index']);
+            Route::get('/{id}', [AdminLivraisonController::class, 'show']);
+            Route::post('/', [AdminLivraisonController::class, 'store']);
+            Route::put('/{id}', [AdminLivraisonController::class, 'update']);
+            Route::delete('/{id}', [AdminLivraisonController::class, 'destroy']);
+
+            // 🔥 NOUVELLES ROUTES POUR LA GESTION DEPOSE_AU_DEPOT
+            Route::get('/{id}/details', [AdminLivraisonController::class, 'getLivraisonDetails']);
+            Route::post('/{id}/passer-en-transit', [AdminLivraisonController::class, 'passerEnTransit']);
+
+            // Routes d'assignation et status
+            Route::patch('/{id}/assign-livreur', [AdminLivraisonController::class, 'assignLivreur']);
+            Route::patch('/{id}/status', [AdminLivraisonController::class, 'updateStatus']);
+
+            // Routes de filtrage par statut
+            Route::get('/en-attente', [AdminLivraisonController::class, 'livraisonsEnAttente']);
+            Route::get('/terminees', [AdminLivraisonController::class, 'livraisonsTerminees']);
+            Route::get('/annulees', [AdminLivraisonController::class, 'livraisonsAnnulees']);
+            Route::get('/en-cours', [AdminLivraisonController::class, 'livraisonsEnCours']);
+
+            // Routes de recherche par client/livreur
+            Route::get('/getByClient/{id}', [AdminLivraisonController::class, 'getByClient']);
+            Route::get('/getByLivreur/{id}', [AdminLivraisonController::class, 'getByLivreur']);
+
+            // Routes statistiques
+            Route::get('/stats/general', [AdminLivraisonController::class, 'statistiquesGenerales']);
+            Route::get('/statistics', [AdminLivraisonController::class, 'statistics']);
+            Route::get('/search', [AdminLivraisonController::class, 'search']);
+
+            // Routes exports
+            Route::get('/export/excel', [AdminLivraisonController::class, 'exportExcel']);
+            Route::post('/export', [AdminLivraisonController::class, 'exportLivraisons']);
+            Route::get('/export/download/{token}', [AdminLivraisonController::class, 'downloadExport']);
+
+            // Routes bordereaux
+            Route::get('/{id}/bordereau-pdf', [AdminLivraisonController::class, 'generateBordereauPDF']);
+            Route::get('/{id}/print-html', [AdminLivraisonController::class, 'generatePrintHTML']);
+            Route::get('/{id}/print-etiquette', [LivraisonController::class, 'generatePrintBordereau']);
+        });
 
         // ======== COMMISSIONS ========
         Route::prefix('commissions')->group(function () {
@@ -222,18 +248,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/statistiques', [TraitementCommissionController::class, 'statistiques']);
         });
 
-        // ======== BORDEREAUX PDF ========
-        Route::get('livraisons/{id}/bordereau-pdf', [AdminLivraisonController::class, 'generateBordereauPDF']);
-        Route::get('livraisons/{id}/print-html', [AdminLivraisonController::class, 'generatePrintHTML']);
-        Route::get('livraisons/{id}/print-etiquette', [LivraisonController::class, 'generatePrintBordereau']);
-
         // ======== EXPORTS ========
         Route::get('users/export/excel', [AdminUserController::class, 'exportExcel']);
         Route::post('users/export', [AdminUserController::class, 'exportUsers']);
         Route::get('users/export/download/{token}', [AdminUserController::class, 'downloadExport']);
-        Route::get('livraisons/export/excel', [AdminLivraisonController::class, 'exportExcel']);
-        Route::post('livraisons/export', [AdminLivraisonController::class, 'exportLivraisons']);
-        Route::get('livraisons/export/download/{token}', [AdminLivraisonController::class, 'downloadExport']);
 
         // ======== UTILISATEURS (ADMIN) ========
         Route::get('/users', [AdminUserController::class, 'getAllUsers']);
@@ -312,7 +330,6 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // ==================== ROUTES GESTIONNAIRE (MANAGER) ====================
-    // Utiliser le middleware 'gestionnaire' qui existe déjà
     Route::prefix('manager')->middleware(['auth:sanctum', 'gestionnaire'])->group(function () {
 
         // Dashboard
@@ -333,26 +350,21 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/demander-multiple', [GainController::class, 'demanderPaiementMultiple']);
         });
 
-         // ⭐ LIVRAISONS - AVEC LES NOUVELLES ROUTES D'ASSIGNATION ⭐
+        // ⭐ LIVRAISONS - AVEC LES ROUTES D'ASSIGNATION ET DETAILS
         Route::prefix('livraisons')->group(function () {
             Route::get('/', [App\Http\Controllers\Manager\LivraisonController::class, 'index']);
             Route::get('search', [App\Http\Controllers\Manager\LivraisonController::class, 'search']);
             Route::get('status/{status}', [App\Http\Controllers\Manager\LivraisonController::class, 'byStatus']);
-            Route::get('{id}', [App\Http\Controllers\Manager\LivraisonController::class, 'show']);
-            Route::patch('{id}/status', [App\Http\Controllers\Manager\LivraisonController::class, 'updateStatus']);
 
-            // ⭐ NOUVELLES ROUTES POUR L'ASSIGNATION DES LIVREURS PAR MANAGER
+            // 🔥 ROUTE SPÉCIFIQUE POUR LES DÉTAILS COMPLETS (DOIT ÊTRE AVANT {id})
+            Route::get('{id}/details', [App\Http\Controllers\Manager\LivraisonController::class, 'getLivraisonDetails']);
+
+            // Route générique (DOIT ÊTRE APRÈS les routes spécifiques)
+            Route::get('{id}', [App\Http\Controllers\Manager\LivraisonController::class, 'show']);
+
+            Route::patch('{id}/status', [App\Http\Controllers\Manager\LivraisonController::class, 'updateStatus']);
             Route::patch('{id}/assign-livreur', [App\Http\Controllers\Manager\LivraisonController::class, 'assignLivreur']);
             Route::get('disponibles/livreurs', [App\Http\Controllers\Manager\LivraisonController::class, 'getLivreursDisponibles']);
-        });
-
-        // Livraisons
-        Route::prefix('livraisons')->group(function () {
-            Route::get('/', [App\Http\Controllers\Manager\LivraisonController::class, 'index']);
-            Route::get('search', [App\Http\Controllers\Manager\LivraisonController::class, 'search']);
-            Route::get('status/{status}', [App\Http\Controllers\Manager\LivraisonController::class, 'byStatus']);
-            Route::get('{id}', [App\Http\Controllers\Manager\LivraisonController::class, 'show']);
-            Route::patch('{id}/status', [App\Http\Controllers\Manager\LivraisonController::class, 'updateStatus']);
         });
 
         // Livreurs
@@ -384,12 +396,12 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/', [ManagerNavetteController::class, 'store']);
             Route::get('/disponibles', [ManagerNavetteController::class, 'getLivraisonsDisponibles']);
             Route::get('/{id}', [ManagerNavetteController::class, 'show']);
-            Route::put('/{id}', [ManagerNavetteController::class, 'update']);  // ← AJOUTER CETTE ROUTE
+            Route::put('/{id}', [ManagerNavetteController::class, 'update']);
             Route::delete('/{id}', [ManagerNavetteController::class, 'destroy']);
             Route::post('/{id}/demarrer', [ManagerNavetteController::class, 'demarrer']);
             Route::post('/{id}/terminer', [ManagerNavetteController::class, 'terminer']);
             Route::post('/{id}/annuler', [ManagerNavetteController::class, 'annuler']);
-            Route::get('/{id}/livraisons-disponibles', [ManagerNavetteController::class, 'getLivraisonsDisponiblesForNavette']); // ← AJOUTER CETTE ROUTE
+            Route::get('/{id}/livraisons-disponibles', [ManagerNavetteController::class, 'getLivraisonsDisponiblesForNavette']);
         });
 
         // ==================== GAINS NAVETTES (GESTIONNAIRE) ====================
@@ -403,22 +415,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // ==================== CASH ON DELIVERY (COD) ====================
         Route::prefix('cash-delivery')->group(function () {
-            // Gestionnaires disponibles
             Route::get('/gestionnaires', [App\Http\Controllers\Manager\CashDeliveryController::class, 'getGestionnairesDisponibles']);
-
-            // Envoyer une demande
             Route::post('/envoyer', [App\Http\Controllers\Manager\CashDeliveryController::class, 'envoyer']);
-
-            // Actions sur les demandes
             Route::post('/{id}/accepter', [App\Http\Controllers\Manager\CashDeliveryController::class, 'accepter']);
             Route::post('/{id}/refuser', [App\Http\Controllers\Manager\CashDeliveryController::class, 'refuser']);
             Route::post('/{id}/annuler', [App\Http\Controllers\Manager\CashDeliveryController::class, 'annuler']);
-
-            // Listes
             Route::get('/envoyees', [App\Http\Controllers\Manager\CashDeliveryController::class, 'demandesEnvoyees']);
             Route::get('/recues', [App\Http\Controllers\Manager\CashDeliveryController::class, 'demandesRecues']);
-
-            // Statistiques
             Route::get('/statistiques', [App\Http\Controllers\Manager\CashDeliveryController::class, 'statistiques']);
         });
     });
