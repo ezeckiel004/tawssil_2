@@ -352,99 +352,84 @@ class LivraisonController extends Controller
 
 
     public function getByClient($id): JsonResponse
-    {
-        try{
-            $livraisons = Livraison::where('client_id', $id)
+{
+    try {
+        $livraisons = Livraison::where('client_id', $id)
+            ->with([
+                'demandeLivraison.colis',
+                'demandeLivraison.destinataire.user',
+                'client.user',
+                'livreurDistributeur.user',
+                'livreurRamasseur.user',
+                'bordereau',
+                'commentaires'
+            ])
             ->get();
 
         $datas = [];
+
         foreach ($livraisons as $livraison) {
-            $demandeLivraison = $livraison->demandeLivraison->load([
-                'colis',
-            ]);
+            $demande = $livraison->demandeLivraison;
 
             $datas[] = [
                 'id' => $livraison->id,
                 'client_id' => $livraison->client_id,
-                'demande_livraisons_id'=> $livraison->demande_livraisons_id,
+                'demande_livraisons_id' => $livraison->demande_livraisons_id,
                 'livreur_distributeur_id' => $livraison->livreur_distributeur_id,
                 'livreur_ramasseur_id' => $livraison->livreur_ramasseur_id,
-                'bordereau_id'=> $livraison->bordereau_id,
-                'code_pin'=> $livraison->code_pin,
+                'bordereau_id' => $livraison->bordereau_id,
+                'code_pin' => $livraison->code_pin,
                 'date_ramassage' => $livraison->date_ramassage,
                 'date_livraison' => $livraison->date_livraison,
                 'status' => $livraison->status,
-                'livreur_distributeur'=> $livraison->livreurDistributeur?->user,
+
+                'livreur_distributeur' => $livraison->livreurDistributeur?->user,
                 'livreur_ramasseur' => $livraison->livreurRamasseur?->user,
+
                 'demande_livraison' => [
-                    'id' => $demandeLivraison->id,
-                    'client_id' => $demandeLivraison->client_id,
-                    'destinataire_id' => $demandeLivraison->destinataire_id,
-                    'colis_id' => $demandeLivraison->colis_id,
-                    'addresse_depot' => $demandeLivraison->addresse_depot,
-                    'addresse_delivery' => $demandeLivraison->addresse_delivery,
-                    'info_additionnel' => $demandeLivraison->info_additionnel,
-                    'prix' => $demandeLivraison->prix,
-                    'lat_depot' => $demandeLivraison->lat_depot,
-                    'lng_depot' => $demandeLivraison->lng_depot,
-                    'lat_delivery' => $demandeLivraison->lat_delivery,
-                    'lng_delivery' => $demandeLivraison->lng_delivery,
-                    'wilaya' => $demandeLivraison->wilaya,
-                    'commune' => $demandeLivraison->commune,
-                    'created_at' => $demandeLivraison->created_at,
-                    'updated_at' => $demandeLivraison->updated_at,
-                    'colis' => $demandeLivraison->colis,
+                    'id' => $demande->id,
+                    'client_id' => $demande->client_id,
+                    'destinataire_id' => $demande->destinataire_id,
+                    'colis_id' => $demande->colis_id,
+
+                    'addresse_depot' => $demande->addresse_depot,
+                    'addresse_delivery' => $demande->addresse_delivery,
+                    'info_additionnel' => $demande->info_additionnel,
+                    'prix' => $demande->prix,
+
+                    'lat_depot' => $demande->lat_depot,
+                    'lng_depot' => $demande->lng_depot,
+                    'lat_delivery' => $demande->lat_delivery,
+                    'lng_delivery' => $demande->lng_delivery,
+
+                    // === CHAMPS QUI MANQUAIENT ===
+                    'wilaya_depot' => $demande->wilaya_depot,
+                    'commune_depot' => $demande->commune_depot,
+                    'wilaya' => $demande->wilaya,
+                    'commune' => $demande->commune,
+
+                    'created_at' => $demande->created_at,
+                    'updated_at' => $demande->updated_at,
+
+                    'colis' => $demande->colis,
                 ],
-                'destinataire'=> $livraison->demandeLivraison->destinataire->load([
-                    'user'
-                      ]),
-                'client'=> $livraison->client->load([
-                    'user'
-                      ]),
+
+                'destinataire' => $livraison->demandeLivraison?->destinataire,
+                'client' => $livraison->client,
                 'commentaires' => $livraison->commentaires,
                 'bordereau' => $livraison->bordereau_id ? $livraison->bordereau : null,
-
             ];
         }
 
-            /*
-              if ($livraisons->isEmpty()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Aucune livraison trouvée pour ce client.',
-            ], 404);
-            }
-            */
+        return response()->json($datas);   // ← sans le wrapper success/data
 
-            /*
-            return response()->json([
-               // 'success' => true,
-                //'data' => [
-                    'livraison' => $livraisons ?? []
-                    //'demande_livraison' => $livraison->demandeLivraison,
-                   // 'commentaires' => Commentaire::firstWhere('livraison_id', $livraison->id),
-                   // 'bordereau' => $livraison->bordereau_id ? $livraison->bordereau : null,
-                    ,
-
-            , 200]);
-              */
-
-              return response()->json(
-
-                      $datas
-
-             , 200);
-
-
-        }catch(\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Erreur lors de la récupération des livraisons du client.',
-                'error' => $e->getMessage(),
-            ], 500);
-        }
-
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Erreur lors de la récupération des livraisons : ' . $e->getMessage()
+        ], 500);
     }
+}
 
     public function getByLivreur($id): JsonResponse
     {

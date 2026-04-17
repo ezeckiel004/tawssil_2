@@ -94,6 +94,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/users/{user}/notifications/{notification}/read', [NotificationHistoriqueController::class, 'markAsRead']);
 
     // ======== DEMANDES DE LIVRAISON ========
+    Route::get('/demandes-livraison/previous-destinataires', [DemandeLivraisonController::class, 'getPreviousDestinataires']);
     Route::apiResource('demandes-livraison', DemandeLivraisonController::class);
 
     // ======== LIVRAISONS ========
